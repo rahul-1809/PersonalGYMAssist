@@ -308,9 +308,9 @@ export function ProfileScreen({ profile, onDataChanged }: ProfileScreenProps) {
               className="mt-1 w-full rounded-lg border border-stone-700 bg-stone-950 px-3 py-2 text-stone-100"
             />
           </label>
-          <div className="grid grid-cols-2 items-end gap-2">
+          <div className="grid grid-cols-2 items-start gap-2">
             <label className="block text-sm">
-              <span className="text-stone-300">Diet</span>
+              <span className="block text-xs font-medium text-stone-300">Diet</span>
               <select
                 value={form.diet}
                 onChange={(e) => updateField('diet', e.target.value as Diet)}
@@ -323,7 +323,7 @@ export function ProfileScreen({ profile, onDataChanged }: ProfileScreenProps) {
               </select>
             </label>
             <label className="block text-sm">
-              <span className="text-stone-300">Allergies</span>
+              <span className="block text-xs font-medium text-stone-300">Allergies</span>
               <input
                 type="text"
                 value={form.allergies}

@@ -232,7 +232,7 @@ export function LogScreen({
           <form onSubmit={handleAddSet} className="space-y-3 rounded-2xl border border-stone-800 bg-stone-900 p-4">
             <div className="flex items-end gap-2">
               <label className="flex-1 text-sm">
-                <span className="text-stone-300">Exercise</span>
+                <span className="block text-xs font-medium text-stone-300">Exercise</span>
                 <select
                   value={exerciseId}
                   onChange={(e) => setExerciseId(e.target.value)}
@@ -248,7 +248,7 @@ export function LogScreen({
               <button
                 type="button"
                 onClick={() => setShowCustomEx((v) => !v)}
-                className="rounded-lg border border-stone-700 bg-stone-950 px-2.5 py-2 text-xs text-stone-300"
+                className="h-[44px] shrink-0 rounded-lg border border-stone-700 bg-stone-950 px-3 text-xs font-medium text-stone-200 hover:bg-stone-800"
               >
                 + New
               </button>

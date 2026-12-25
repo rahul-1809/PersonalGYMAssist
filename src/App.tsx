@@ -81,7 +81,7 @@ export function App() {
 
   return (
     <div className="min-h-screen bg-stone-950 text-stone-50">
-      <main className="mx-auto max-w-lg px-4 pt-5 pb-24">
+      <main className="mx-auto max-w-lg px-4 pt-5 pb-28">
         {screen === 'today' && (
           <TodayScreen
             profile={profile}
