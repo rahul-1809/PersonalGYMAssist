@@ -257,7 +257,7 @@ export function LogScreen({
                 <button
                   type="button"
                   onClick={handleAddCustomExercise}
-                  className="rounded bg-emerald-500 px-2.5 py-1 text-xs font-semibold text-slate-950"
+                  className="rounded bg-primary px-2.5 py-1 text-xs font-semibold text-stone-950"
                 >
                   Add
                 </button>
@@ -267,7 +267,7 @@ export function LogScreen({
             <div className="rounded-lg bg-slate-950 px-3 py-2 text-xs text-slate-300">
               {lastSession ? (
                 <>
-                  <span className="font-medium text-emerald-400">Last ({lastSession.date}):</span>{' '}
+                  <span className="font-medium text-primary-soft">Last ({lastSession.date}):</span>{' '}
                   {formatLastSessionSummary(lastSession.sets, unit)}
                 </>
               ) : (
@@ -319,7 +319,7 @@ export function LogScreen({
 
             <button
               type="submit"
-              className="flex w-full items-center justify-center gap-1.5 rounded-xl bg-emerald-500 py-2.5 text-sm font-semibold text-slate-950"
+              className="flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-xl bg-primary py-2.5 text-sm font-bold text-stone-950 transition hover:bg-primary-soft"
             >
               <Plus className="h-4 w-4" />
               Log Set
@@ -378,7 +378,7 @@ export function LogScreen({
             </div>
             <div>
               <p className="text-xs text-slate-400">Protein</p>
-              <p className="text-lg font-bold text-emerald-400">
+              <p className="text-lg font-bold text-accent">
                 {foodTotals.proteinGrams}g
                 {proTarget > 0 && <span className="text-xs font-normal text-slate-400"> / {proTarget}g</span>}
               </p>
@@ -399,7 +399,7 @@ export function LogScreen({
                 key={meal.id}
                 type="button"
                 onClick={() => handleQuickAddMeal(meal)}
-                className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1.5 text-xs font-medium text-emerald-300"
+                className="rounded-lg border border-accent/40 bg-accent/15 px-2.5 py-1.5 text-xs font-medium text-accent-soft"
               >
                 + {meal.name}
               </button>
@@ -463,7 +463,7 @@ export function LogScreen({
             </label>
             <button
               type="submit"
-              className="flex w-full items-center justify-center gap-1.5 rounded-xl bg-emerald-500 py-2.5 text-sm font-semibold text-slate-950"
+              className="flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-xl bg-accent py-2.5 text-sm font-bold text-stone-950 transition hover:bg-accent-soft"
             >
               <Plus className="h-4 w-4" />
               Add Food

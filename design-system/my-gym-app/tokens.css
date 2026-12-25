@@ -1,34 +1,21 @@
-/* Design Tokens - Auto-generated */
-/* Do not edit directly - modify tokens.json instead */
-
-/* === PRIMITIVES === */
-:root {
-
-}
-
-/* === SEMANTIC === */
+/* Design Tokens - Iron Charcoal + Athletic Orange + Steel Blue (No Green) */
 :root {
   --color-primary: #F97316;
-  --color-on-primary: #0F172A;
+  --color-on-primary: #0C0A09;
   --color-secondary: #FB923C;
-  --color-on-secondary: #0F172A;
-  --color-accent: #22C55E;
-  --color-on-accent: #0F172A;
-  --color-background: #1F2937;
-  --color-foreground: #F8FAFC;
-  --color-card: #313742;
-  --color-card-foreground: #F8FAFC;
-  --color-muted: #37414F;
-  --color-muted-foreground: #CBD5E1;
-  --color-border: #374151;
+  --color-on-secondary: #0C0A09;
+  --color-accent: #38BDF8;
+  --color-on-accent: #0C0A09;
+  --color-background: #1C1917;
+  --color-foreground: #FAFAF9;
+  --color-card: #262321;
+  --color-card-foreground: #FAFAF9;
+  --color-muted: #2F2A27;
+  --color-muted-foreground: #A8A29E;
+  --color-border: #3F3A36;
   --color-destructive: #EF4444;
-  --color-on-destructive: #000000;
+  --color-on-destructive: #FFFFFF;
   --color-ring: #F97316;
   --font-heading: "Barlow Condensed", sans-serif;
   --font-body: Barlow, sans-serif;
-}
-
-/* === COMPONENTS === */
-:root {
-
 }

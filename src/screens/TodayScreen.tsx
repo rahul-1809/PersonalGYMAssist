@@ -93,7 +93,7 @@ export function TodayScreen({
               <button
                 type="button"
                 onClick={() => onNavigate('profile')}
-                className="rounded-lg bg-emerald-500 px-4 py-2 text-xs font-semibold text-slate-950"
+                className="rounded-lg bg-primary px-4 py-2 text-xs font-bold text-stone-950"
               >
                 Set up Profile
               </button>
@@ -131,7 +131,7 @@ export function TodayScreen({
           <div>
             <div className="flex justify-between text-xs">
               <span className="text-slate-300">Protein</span>
-              <span className="text-emerald-300">
+              <span className="text-accent-soft">
                 {totals.proteinGrams}g{proTarget > 0 ? ` / ${proTarget}g` : ''}
               </span>
             </div>
@@ -149,7 +149,7 @@ export function TodayScreen({
             <button
               type="button"
               onClick={() => onNavigate('progress')}
-              className="text-xs font-medium text-emerald-400"
+              className="text-xs font-semibold text-primary-soft"
             >
               View all
             </button>

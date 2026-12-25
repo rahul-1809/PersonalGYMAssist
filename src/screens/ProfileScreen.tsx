@@ -369,7 +369,7 @@ export function ProfileScreen({ profile, exercises, onDataChanged }: ProfileScre
                     onClick={() => toggleEquipment(eq)}
                     className={`rounded-full px-3 py-1 text-xs font-medium capitalize transition-colors ${
                       selected
-                        ? 'bg-emerald-500 text-slate-950'
+                        ? 'bg-primary text-stone-950'
                         : 'border border-slate-700 bg-slate-950 text-slate-300'
                     }`}
                   >
@@ -436,7 +436,7 @@ export function ProfileScreen({ profile, exercises, onDataChanged }: ProfileScre
             <button
               type="button"
               onClick={handleUseSuggestedTargets}
-              className="inline-flex items-center gap-1 rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-2.5 py-1 text-xs font-medium text-emerald-300"
+              className="inline-flex items-center gap-1 rounded-lg border border-primary/40 bg-primary/15 px-2.5 py-1 text-xs font-medium text-primary-soft"
             >
               <Sparkles className="h-3.5 w-3.5" />
               Use suggested
@@ -471,7 +471,7 @@ export function ProfileScreen({ profile, exercises, onDataChanged }: ProfileScre
               <button
                 type="button"
                 onClick={handleSuggestRoutine}
-                className="inline-flex items-center gap-1 rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-2.5 py-1 text-xs font-medium text-emerald-300"
+                className="inline-flex items-center gap-1 rounded-lg border border-primary/40 bg-primary/15 px-2.5 py-1 text-xs font-medium text-primary-soft"
               >
                 <Sparkles className="h-3.5 w-3.5" />
                 Suggest routine
@@ -488,8 +488,8 @@ export function ProfileScreen({ profile, exercises, onDataChanged }: ProfileScre
           </div>
 
           {suggestedRoutine && (
-            <div className="space-y-2 rounded-xl border border-emerald-500/40 bg-emerald-500/10 p-3">
-              <p className="text-xs font-semibold text-emerald-300">
+            <div className="space-y-2 rounded-xl border border-primary/40 bg-primary/10 p-3">
+              <p className="text-xs font-semibold text-primary-soft">
                 Suggested routine preview (not applied yet)
               </p>
               <ul className="space-y-1.5 text-xs text-slate-200">
@@ -506,7 +506,7 @@ export function ProfileScreen({ profile, exercises, onDataChanged }: ProfileScre
                 <button
                   type="button"
                   onClick={handleAcceptSuggestion}
-                  className="rounded-lg bg-emerald-500 px-3 py-1.5 text-xs font-semibold text-slate-950"
+                  className="rounded-lg bg-primary px-3 py-1.5 text-xs font-bold text-stone-950"
                 >
                   Accept suggestion
                 </button>
@@ -590,7 +590,7 @@ export function ProfileScreen({ profile, exercises, onDataChanged }: ProfileScre
                   <button
                     type="button"
                     onClick={() => addItemToDay(day.id)}
-                    className="text-xs font-medium text-emerald-400 hover:text-emerald-300"
+                    className="text-xs font-medium text-primary-soft hover:text-primary"
                   >
                     + Add exercise
                   </button>
@@ -602,12 +602,12 @@ export function ProfileScreen({ profile, exercises, onDataChanged }: ProfileScre
 
         <button
           type="submit"
-          className="w-full rounded-xl bg-emerald-500 py-3 text-sm font-semibold text-slate-950 transition hover:bg-emerald-400"
+          className="min-h-[44px] w-full rounded-xl bg-primary py-3 text-sm font-bold text-stone-950 transition hover:bg-primary-soft"
         >
           Save Profile
         </button>
 
-        {status && <p className="text-center text-xs text-emerald-300">{status}</p>}
+        {status && <p className="text-center text-xs text-accent-soft">{status}</p>}
       </form>
 
       <section className="space-y-3 rounded-2xl border border-slate-800 bg-slate-900 p-4">

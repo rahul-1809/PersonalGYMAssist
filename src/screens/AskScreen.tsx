@@ -176,7 +176,7 @@ export function AskScreen({
                 key={idx}
                 className={`rounded-xl px-3 py-2 text-sm ${
                   m.role === 'user'
-                    ? 'ml-8 bg-emerald-500/20 text-emerald-100'
+                    ? 'ml-8 bg-primary/20 text-orange-100'
                     : 'mr-8 bg-slate-950 text-slate-200'
                 }`}
               >
@@ -204,7 +204,7 @@ export function AskScreen({
           <button
             type="submit"
             disabled={loading}
-            className="flex w-full items-center justify-center gap-1.5 rounded-xl bg-emerald-500 py-2.5 text-sm font-semibold text-slate-950 disabled:opacity-60"
+            className="flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-xl bg-primary py-2.5 text-sm font-bold text-stone-950 transition hover:bg-primary-soft disabled:opacity-60"
           >
             <Send className="h-4 w-4" />
             {loading ? 'Thinking...' : 'Send'}

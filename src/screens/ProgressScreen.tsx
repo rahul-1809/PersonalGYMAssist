@@ -142,7 +142,7 @@ export function ProgressScreen({
           />
           <button
             type="submit"
-            className="inline-flex items-center gap-1 rounded-lg bg-emerald-500 px-3 py-2 text-xs font-semibold text-slate-950"
+            className="inline-flex min-h-[44px] items-center gap-1 rounded-lg bg-primary px-3.5 py-2 text-xs font-bold text-stone-950"
           >
             <Plus className="h-4 w-4" />
             Save
@@ -160,7 +160,7 @@ export function ProgressScreen({
                 <YAxis domain={['auto', 'auto']} tick={{ fill: '#94a3b8', fontSize: 11 }} />
                 <Tooltip contentStyle={{ backgroundColor: '#0f172a', borderColor: '#334155' }} />
                 <Line type="monotone" dataKey="weight" stroke="#64748b" dot={{ r: 3 }} name="Weight" />
-                <Line type="monotone" dataKey="avg" stroke="#34d399" strokeWidth={2} dot={false} name="7d avg" />
+                <Line type="monotone" dataKey="avg" stroke="#F97316" strokeWidth={2} dot={false} name="7d avg" />
               </LineChart>
             </ResponsiveContainer>
           </div>
@@ -239,7 +239,7 @@ export function ProgressScreen({
                     {profile?.proteinTarget ? (
                       <ReferenceLine y={profile.proteinTarget} stroke="#f59e0b" strokeDasharray="4 4" />
                     ) : null}
-                    <Bar dataKey="protein" fill="#34d399" name="Protein (g)" />
+                    <Bar dataKey="protein" fill="#38BDF8" name="Protein (g)" />
                   </BarChart>
                 </ResponsiveContainer>
               </div>
@@ -251,7 +251,7 @@ export function ProgressScreen({
       <section className="space-y-2 rounded-2xl border border-slate-800 bg-slate-900 p-4">
         <h2 className="text-sm font-semibold text-slate-200">Feedback Warnings</h2>
         {warnings.length === 0 ? (
-          <p className="text-xs text-emerald-300">No issues flagged right now. Keep going!</p>
+          <p className="text-xs text-accent-soft">No issues flagged right now. Keep going!</p>
         ) : (
           warnings.map((w) => (
             <div key={w.id} className="flex items-start gap-2 rounded-xl bg-slate-950 p-3 text-xs">

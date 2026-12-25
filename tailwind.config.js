@@ -6,11 +6,12 @@ export default {
       colors: {
         primary: '#F97316',
         'primary-soft': '#FB923C',
-        accent: '#22C55E',
-        surface: '#1F2937',
-        card: '#313742',
-        muted: '#37414F',
-        borderline: '#374151',
+        accent: '#38BDF8',
+        'accent-soft': '#7DD3FC',
+        surface: '#1C1917',
+        card: '#262321',
+        muted: '#2F2A27',
+        borderline: '#3F3A36',
       },
       fontFamily: {
         heading: ['"Barlow Condensed"', 'system-ui', 'sans-serif'],
