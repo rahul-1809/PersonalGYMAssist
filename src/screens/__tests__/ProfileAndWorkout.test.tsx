@@ -122,4 +122,44 @@ describe('ProfileScreen and Workout LogScreen', () => {
     fireEvent.change(screen.getByLabelText(/exercise/i), { target: { value: 'bench-press' } });
     expect(screen.getByText(/60kg × 8/i)).toBeInTheDocument();
   });
+
+  it('test_profile_converts_lb_weight_to_kg_on_save', async () => {
+    render(
+      <ProfileScreen
+        profile={null}
+        exercises={EXERCISE_SEED}
+        onDataChanged={async () => {}}
+      />,
+    );
+
+    fireEvent.change(screen.getByLabelText(/^unit$/i), { target: { value: 'lb' } });
+    fireEvent.change(screen.getByLabelText(/weight \(lb\)/i), { target: { value: '154' } });
+    fireEvent.click(screen.getByRole('button', { name: /save profile/i }));
+
+    await waitFor(async () => {
+      const saved = await db.profile.get('me');
+      expect(saved?.unit).toBe('lb');
+      expect(saved?.weightKg).toBeCloseTo(69.9, 1);
+    });
+  });
+
+  it('test_profile_saves_injuries_separately_from_medical_issues', async () => {
+    render(
+      <ProfileScreen
+        profile={null}
+        exercises={EXERCISE_SEED}
+        onDataChanged={async () => {}}
+      />,
+    );
+
+    fireEvent.change(screen.getByLabelText(/medical issues/i), { target: { value: 'Asthma' } });
+    fireEvent.change(screen.getByLabelText(/injuries/i), { target: { value: 'Left knee' } });
+    fireEvent.click(screen.getByRole('button', { name: /save profile/i }));
+
+    await waitFor(async () => {
+      const saved = await db.profile.get('me');
+      expect(saved?.medicalIssues).toBe('Asthma');
+      expect(saved?.injuries).toBe('Left knee');
+    });
+  });
 });

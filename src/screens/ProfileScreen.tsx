@@ -252,8 +252,16 @@ export function ProfileScreen({ profile, exercises, onDataChanged }: ProfileScre
               <input
                 type="number"
                 step="0.1"
-                value={form.weightKg}
-                onChange={(e) => updateField('weightKg', Number(e.target.value))}
+                value={
+                  form.unit === 'lb'
+                    ? Math.round(form.weightKg * 2.20462 * 10) / 10
+                    : form.weightKg
+                }
+                onChange={(e) => {
+                  const raw = Number(e.target.value);
+                  const kg = form.unit === 'lb' ? Math.round((raw / 2.20462) * 10) / 10 : raw;
+                  updateField('weightKg', kg);
+                }}
                 className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-slate-100"
               />
             </label>
@@ -374,12 +382,22 @@ export function ProfileScreen({ profile, exercises, onDataChanged }: ProfileScre
         <section className="space-y-3 rounded-2xl border border-slate-800 bg-slate-900 p-4">
           <h2 className="text-sm font-semibold uppercase tracking-wide text-slate-400">Health & Diet</h2>
           <label className="block text-sm">
-            <span className="text-slate-300">Medical issues / injuries</span>
+            <span className="text-slate-300">Medical issues</span>
             <textarea
               rows={2}
               value={form.medicalIssues}
               onChange={(e) => updateField('medicalIssues', e.target.value)}
-              placeholder="Any conditions or injuries to keep in mind"
+              placeholder="Any conditions to keep in mind"
+              className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-slate-100"
+            />
+          </label>
+          <label className="block text-sm">
+            <span className="text-slate-300">Injuries</span>
+            <textarea
+              rows={2}
+              value={form.injuries}
+              onChange={(e) => updateField('injuries', e.target.value)}
+              placeholder="Past or current injuries (e.g. left knee, shoulder)"
               className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-slate-100"
             />
           </label>

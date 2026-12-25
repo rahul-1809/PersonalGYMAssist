@@ -5,7 +5,9 @@ export function getLastSessionSets(
   exerciseId: string,
   beforeDate: string,
 ): { date: string; sets: WorkoutSet[] } | null {
-  const prior = allSets.filter((s) => s.exerciseId === exerciseId && s.date < beforeDate);
+  const prior = allSets.filter(
+    (s) => s.exerciseId === exerciseId && s.date < beforeDate && !s.isWarmup,
+  );
   if (prior.length === 0) return null;
 
   let latestDate = prior[0].date;
@@ -46,6 +48,6 @@ export function formatLastSessionSummary(sets: WorkoutSet[], unit: Unit): string
   return sets
     .slice()
     .sort((a, b) => a.setNumber - b.setNumber)
-    .map((s) => `${s.weight}${unit} × ${s.reps}`)
+    .map((s) => `${s.weight}${unit} × ${s.reps}${s.isWarmup ? ' (W)' : ''}`)
     .join(', ');
 }

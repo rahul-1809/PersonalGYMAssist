@@ -6,6 +6,7 @@ import {
   Line,
   BarChart,
   Bar,
+  ReferenceLine,
   XAxis,
   YAxis,
   Tooltip,
@@ -202,17 +203,45 @@ export function ProgressScreen({
         {foodChartData.length === 0 ? (
           <p className="text-xs text-slate-500">Log meals to view your nutrition trend.</p>
         ) : (
-          <div className="h-44 w-full">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={foodChartData}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />
-                <XAxis dataKey="date" tick={{ fill: '#94a3b8', fontSize: 11 }} />
-                <YAxis tick={{ fill: '#94a3b8', fontSize: 11 }} />
-                <Tooltip contentStyle={{ backgroundColor: '#0f172a', borderColor: '#334155' }} />
-                <Bar dataKey="calories" fill="#38bdf8" name="Calories" />
-                <Bar dataKey="protein" fill="#34d399" name="Protein (g)" />
-              </BarChart>
-            </ResponsiveContainer>
+          <div className="space-y-4">
+            <div>
+              <p className="mb-1 text-xs text-slate-400">
+                Calories (kcal){profile?.calorieTarget ? ` · target ${profile.calorieTarget}` : ''}
+              </p>
+              <div className="h-36 w-full">
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={foodChartData}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />
+                    <XAxis dataKey="date" tick={{ fill: '#94a3b8', fontSize: 11 }} />
+                    <YAxis tick={{ fill: '#94a3b8', fontSize: 11 }} />
+                    <Tooltip contentStyle={{ backgroundColor: '#0f172a', borderColor: '#334155' }} />
+                    {profile?.calorieTarget ? (
+                      <ReferenceLine y={profile.calorieTarget} stroke="#f59e0b" strokeDasharray="4 4" />
+                    ) : null}
+                    <Bar dataKey="calories" fill="#38bdf8" name="Calories" />
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+            </div>
+            <div>
+              <p className="mb-1 text-xs text-slate-400">
+                Protein (g){profile?.proteinTarget ? ` · target ${profile.proteinTarget}g` : ''}
+              </p>
+              <div className="h-36 w-full">
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={foodChartData}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />
+                    <XAxis dataKey="date" tick={{ fill: '#94a3b8', fontSize: 11 }} />
+                    <YAxis tick={{ fill: '#94a3b8', fontSize: 11 }} />
+                    <Tooltip contentStyle={{ backgroundColor: '#0f172a', borderColor: '#334155' }} />
+                    {profile?.proteinTarget ? (
+                      <ReferenceLine y={profile.proteinTarget} stroke="#f59e0b" strokeDasharray="4 4" />
+                    ) : null}
+                    <Bar dataKey="protein" fill="#34d399" name="Protein (g)" />
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+            </div>
           </div>
         )}
       </section>

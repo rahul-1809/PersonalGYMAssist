@@ -54,4 +54,26 @@ describe('workout helpers', () => {
 
     expect(formatLastSessionSummary(sets, 'kg')).toBe('60kg × 8, 60kg × 8, 65kg × 6');
   });
+
+  it('test_getLastSessionSets_excludes_warmups_and_warmup_only_dates', () => {
+    const allSets: WorkoutSet[] = [
+      makeSet({ id: 1, date: '2026-12-20', setNumber: 1, weight: 60, reps: 8, isWarmup: false }),
+      makeSet({ id: 2, date: '2026-12-23', setNumber: 1, weight: 40, reps: 10, isWarmup: true }),
+      makeSet({ id: 3, date: '2026-12-24', setNumber: 1, weight: 45, reps: 5, isWarmup: true }),
+    ];
+
+    const last = getLastSessionSets(allSets, 'bench-press', '2026-12-25');
+    expect(last).not.toBeNull();
+    expect(last!.date).toBe('2026-12-20');
+    expect(last!.sets).toHaveLength(1);
+    expect(last!.sets[0].isWarmup).toBe(false);
+  });
+
+  it('test_formatLastSessionSummary_labels_warmup_if_passed', () => {
+    const sets: WorkoutSet[] = [
+      makeSet({ setNumber: 1, weight: 40, reps: 10, isWarmup: true }),
+      makeSet({ setNumber: 2, weight: 60, reps: 8, isWarmup: false }),
+    ];
+    expect(formatLastSessionSummary(sets, 'kg')).toBe('40kg × 10 (W), 60kg × 8');
+  });
 });
