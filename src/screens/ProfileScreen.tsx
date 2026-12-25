@@ -131,7 +131,7 @@ export function ProfileScreen({ profile, onDataChanged }: ProfileScreenProps) {
 
       <form onSubmit={handleSave} className="space-y-5">
         <section className="space-y-3 rounded-2xl border border-stone-800 bg-stone-900 p-4">
-          <h2 className="text-sm font-semibold uppercase tracking-wide text-stone-400">Basics</h2>
+          <h2 className="font-heading text-base font-bold uppercase tracking-wide text-stone-300">Basics</h2>
 
           <label className="block text-sm">
             <span className="text-stone-300">Name</span>
@@ -287,7 +287,7 @@ export function ProfileScreen({ profile, onDataChanged }: ProfileScreenProps) {
         </section>
 
         <section className="space-y-3 rounded-2xl border border-stone-800 bg-stone-900 p-4">
-          <h2 className="text-sm font-semibold uppercase tracking-wide text-stone-400">Health & Diet</h2>
+          <h2 className="font-heading text-base font-bold uppercase tracking-wide text-stone-300">Health & Diet</h2>
           <label className="block text-sm">
             <span className="text-stone-300">Medical issues</span>
             <textarea
@@ -308,7 +308,7 @@ export function ProfileScreen({ profile, onDataChanged }: ProfileScreenProps) {
               className="mt-1 w-full rounded-lg border border-stone-700 bg-stone-950 px-3 py-2 text-stone-100"
             />
           </label>
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid grid-cols-2 items-end gap-2">
             <label className="block text-sm">
               <span className="text-stone-300">Diet</span>
               <select
@@ -337,7 +337,7 @@ export function ProfileScreen({ profile, onDataChanged }: ProfileScreenProps) {
 
         <section className="space-y-3 rounded-2xl border border-stone-800 bg-stone-900 p-4">
           <div className="flex items-center justify-between">
-            <h2 className="text-sm font-semibold uppercase tracking-wide text-stone-400">Daily Targets</h2>
+            <h2 className="font-heading text-base font-bold uppercase tracking-wide text-stone-300">Daily Targets</h2>
             <button
               type="button"
               onClick={handleUseSuggestedTargets}
@@ -380,7 +380,7 @@ export function ProfileScreen({ profile, onDataChanged }: ProfileScreenProps) {
       </form>
 
       <section className="space-y-3 rounded-2xl border border-stone-800 bg-stone-900 p-4">
-        <h2 className="text-sm font-semibold uppercase tracking-wide text-stone-400">Backup Data</h2>
+        <h2 className="font-heading text-base font-bold uppercase tracking-wide text-stone-300">Backup Data</h2>
         <div className="flex gap-2">
           <button
             type="button"

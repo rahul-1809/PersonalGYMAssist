@@ -6,6 +6,7 @@
 
 @layer base {
   html {
+    color-scheme: dark;
     scroll-behavior: smooth;
     overscroll-behavior: contain;
     background-color: var(--color-background);
@@ -18,6 +19,28 @@
   .font-stat {
     font-family: var(--font-heading);
     letter-spacing: 0.015em;
+  }
+
+  input:not([type='checkbox']):not([type='radio']),
+  select {
+    min-height: 44px;
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+  }
+
+  textarea {
+    font-size: 0.875rem;
+    line-height: 1.4;
+  }
+
+  /* Remove harsh default spinner buttons on dark number inputs */
+  input[type='number']::-webkit-inner-spin-button,
+  input[type='number']::-webkit-outer-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+  input[type='number'] {
+    -moz-appearance: textfield;
   }
 
   button:focus-visible,
