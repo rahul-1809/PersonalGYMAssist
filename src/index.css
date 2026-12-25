@@ -9,6 +9,7 @@
     color-scheme: dark;
     scroll-behavior: smooth;
     overscroll-behavior: contain;
+    overflow-x: hidden;
     background-color: var(--color-background);
     color: var(--color-foreground);
     font-family: var(--font-body);

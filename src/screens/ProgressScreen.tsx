@@ -168,12 +168,12 @@ export function ProgressScreen({
       </section>
 
       <section className="space-y-3 rounded-2xl border border-stone-800 bg-stone-900 p-4">
-        <div className="flex items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-sm font-semibold text-stone-200">Lift Trend</h2>
           <select
             value={selectedExId}
             onChange={(e) => setSelectedExId(e.target.value)}
-            className="max-w-[190px] rounded-lg border border-stone-700 bg-stone-950 px-2 py-1 text-xs text-stone-100"
+            className="w-full max-w-[200px] min-w-0 rounded-lg border border-stone-700 bg-stone-950 px-2 py-1 text-xs text-stone-100"
           >
             {exercises.map((ex) => (
               <option key={ex.id} value={ex.id}>

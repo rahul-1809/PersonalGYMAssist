@@ -430,7 +430,7 @@ export function LogScreen({
           {foodMessage && <p className="text-xs text-amber-300">{foodMessage}</p>}
 
           <form onSubmit={handleAddFood} className="space-y-3 rounded-2xl border border-stone-800 bg-stone-900 p-4">
-            <div className="grid grid-cols-[1fr_110px] gap-2">
+            <div className="grid grid-cols-[minmax(0,1fr)_104px] gap-2">
               <label className="text-sm">
                 <span className="text-stone-300">Food</span>
                 <input

@@ -243,11 +243,11 @@ export function RoutineScreen({
               </div>
 
               {day.items.map((item) => (
-                <div key={item.id} className="grid grid-cols-[1fr_54px_68px_32px] items-center gap-1.5">
+                <div key={item.id} className="grid grid-cols-[minmax(0,1fr)_50px_62px_28px] items-center gap-1.5">
                   <select
                     value={item.exerciseId}
                     onChange={(e) => updateItem(day.id, item.id, { exerciseId: e.target.value })}
-                    className="rounded-lg border border-stone-700 bg-stone-950 px-2 py-1.5 text-xs text-stone-100"
+                    className="min-w-0 rounded-lg border border-stone-700 bg-stone-950 px-2 py-1.5 text-xs text-stone-100"
                   >
                     {exercises.map((ex) => (
                       <option key={ex.id} value={ex.id}>
