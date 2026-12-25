@@ -73,15 +73,15 @@ export function App() {
 
   if (!ready) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-slate-950 text-sm text-slate-400">
+      <div className="flex min-h-screen items-center justify-center bg-surface text-sm text-slate-300">
         Loading My Gym App...
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100">
-      <main className="mx-auto max-w-lg px-4 pt-5 pb-20">
+    <div className="min-h-screen bg-surface text-slate-50">
+      <main className="mx-auto max-w-lg px-4 pt-5 pb-24">
         {screen === 'today' && (
           <TodayScreen
             profile={profile}

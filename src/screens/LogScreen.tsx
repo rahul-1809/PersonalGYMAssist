@@ -173,8 +173,8 @@ export function LogScreen({
     <div className="space-y-4 pb-8">
       <header className="flex items-center justify-between gap-3">
         <div>
-          <h1 className="text-xl font-bold text-slate-100">Log</h1>
-          <p className="text-xs text-slate-400">Track sets, food, and saved meals.</p>
+          <h1 className="font-heading text-2xl font-bold uppercase tracking-wide text-slate-50">Log</h1>
+          <p className="text-xs text-slate-300">Track sets, food, and saved meals.</p>
         </div>
         <input
           type="date"
@@ -185,12 +185,12 @@ export function LogScreen({
         />
       </header>
 
-      <div className="grid grid-cols-2 gap-1 rounded-xl bg-slate-900 p-1">
+      <div className="grid grid-cols-2 gap-1.5 rounded-xl border border-borderline bg-card p-1">
         <button
           type="button"
           onClick={() => setTab('workout')}
-          className={`rounded-lg py-2 text-sm font-medium transition ${
-            tab === 'workout' ? 'bg-emerald-500 text-slate-950' : 'text-slate-300'
+          className={`min-h-[44px] rounded-lg py-2 text-sm font-bold tracking-wide transition ${
+            tab === 'workout' ? 'bg-primary text-slate-950' : 'text-slate-200 hover:bg-muted'
           }`}
         >
           Workout
@@ -198,8 +198,8 @@ export function LogScreen({
         <button
           type="button"
           onClick={() => setTab('food')}
-          className={`rounded-lg py-2 text-sm font-medium transition ${
-            tab === 'food' ? 'bg-emerald-500 text-slate-950' : 'text-slate-300'
+          className={`min-h-[44px] rounded-lg py-2 text-sm font-bold tracking-wide transition ${
+            tab === 'food' ? 'bg-accent text-slate-950' : 'text-slate-200 hover:bg-muted'
           }`}
         >
           Food

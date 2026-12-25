@@ -41,7 +41,7 @@ export function TodayScreen({
     <div className="space-y-4 pb-8">
       <header className="flex items-center justify-between">
         <div>
-          <h1 className="text-xl font-bold text-slate-100">
+          <h1 className="font-heading text-2xl font-bold uppercase tracking-wide text-slate-50">
             {profile?.name ? `Hi, ${profile.name}` : 'Today'}
           </h1>
           <p className="text-xs text-slate-400">{today}</p>
@@ -50,22 +50,22 @@ export function TodayScreen({
         <button
           type="button"
           onClick={() => onNavigate('progress')}
-          className="inline-flex items-center gap-1.5 rounded-full border border-orange-500/40 bg-orange-500/10 px-3 py-1 text-xs font-semibold text-orange-300"
+          className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-primary/50 bg-primary/15 px-3.5 py-1 text-xs font-bold text-primary-soft transition active:scale-95"
         >
-          <Flame className="h-3.5 w-3.5" />
-          <span>
+          <Flame className="h-4 w-4 text-primary" />
+          <span className="font-stat text-sm">
             {streaks.workoutWeekStreak}w · {streaks.workoutsThisWeek}/{goalDays}
           </span>
         </button>
       </header>
 
-      <section className="space-y-3 rounded-2xl border border-slate-800 bg-slate-900 p-4">
+      <section className="gym-card space-y-3">
         <div className="flex items-center justify-between">
-          <h2 className="text-sm font-semibold text-slate-200">Planned Workout</h2>
+          <h2 className="font-heading text-lg font-bold uppercase tracking-wide text-slate-100">Planned Workout</h2>
           <button
             type="button"
             onClick={() => onNavigate('log', 'workout')}
-            className="inline-flex items-center gap-1 text-xs font-medium text-emerald-400"
+            className="inline-flex items-center gap-1 text-xs font-semibold text-primary-soft hover:text-primary"
           >
             Log workout <ArrowRight className="h-3.5 w-3.5" />
           </button>
@@ -102,13 +102,13 @@ export function TodayScreen({
         )}
       </section>
 
-      <section className="space-y-3 rounded-2xl border border-slate-800 bg-slate-900 p-4">
+      <section className="gym-card space-y-3">
         <div className="flex items-center justify-between">
-          <h2 className="text-sm font-semibold text-slate-200">Food Totals</h2>
+          <h2 className="font-heading text-lg font-bold uppercase tracking-wide text-slate-100">Food Totals</h2>
           <button
             type="button"
             onClick={() => onNavigate('log', 'food')}
-            className="inline-flex items-center gap-1 text-xs font-medium text-emerald-400"
+            className="inline-flex items-center gap-1 text-xs font-semibold text-accent"
           >
             Log food <ArrowRight className="h-3.5 w-3.5" />
           </button>
@@ -123,8 +123,8 @@ export function TodayScreen({
                 {calTarget > 0 ? ` / ${calTarget} kcal` : ' kcal'}
               </span>
             </div>
-            <div className="mt-1 h-2 overflow-hidden rounded-full bg-slate-800">
-              <div className="h-full rounded-full bg-sky-400 transition-all" style={{ width: `${calPct}%` }} />
+            <div className="mt-1 h-2.5 overflow-hidden rounded-full bg-surface">
+              <div className="h-full rounded-full bg-primary transition-all duration-300" style={{ width: `${calPct}%` }} />
             </div>
           </div>
 
@@ -135,8 +135,8 @@ export function TodayScreen({
                 {totals.proteinGrams}g{proTarget > 0 ? ` / ${proTarget}g` : ''}
               </span>
             </div>
-            <div className="mt-1 h-2 overflow-hidden rounded-full bg-slate-800">
-              <div className="h-full rounded-full bg-emerald-400 transition-all" style={{ width: `${proPct}%` }} />
+            <div className="mt-1 h-2.5 overflow-hidden rounded-full bg-surface">
+              <div className="h-full rounded-full bg-accent transition-all duration-300" style={{ width: `${proPct}%` }} />
             </div>
           </div>
         </div>

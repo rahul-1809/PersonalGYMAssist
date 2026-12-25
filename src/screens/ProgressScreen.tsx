@@ -97,33 +97,35 @@ export function ProgressScreen({
   return (
     <div className="space-y-4 pb-8">
       <header>
-        <h1 className="text-xl font-bold text-slate-100">Progress & Streaks</h1>
-        <p className="text-xs text-slate-400">Consistency beats perfection. Rest days keep your streak safe.</p>
+        <h1 className="font-heading text-2xl font-bold uppercase tracking-wide text-slate-50">
+          Progress & Streaks
+        </h1>
+        <p className="text-xs text-slate-300">Consistency beats perfection. Rest days keep your streak safe.</p>
       </header>
 
       <section className="grid grid-cols-2 gap-3">
-        <div className="rounded-2xl border border-orange-500/30 bg-orange-500/10 p-4">
-          <div className="flex items-center gap-1.5 text-xs font-medium text-orange-300">
-            <Flame className="h-4 w-4" />
+        <div className="rounded-2xl border border-primary/40 bg-primary/15 p-4 shadow-md">
+          <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-primary-soft">
+            <Flame className="h-4 w-4 text-primary" />
             Workout streak
           </div>
-          <p className="mt-1 text-2xl font-bold text-slate-100">
-            {streaks.workoutWeekStreak} <span className="text-xs font-normal text-slate-300">weeks</span>
+          <p className="font-stat mt-1 text-3xl font-bold text-slate-50">
+            {streaks.workoutWeekStreak} <span className="text-sm font-medium text-slate-200">weeks</span>
           </p>
-          <p className="mt-0.5 text-[11px] text-slate-300">
+          <p className="mt-0.5 text-[11px] text-slate-200">
             {streaks.workoutsThisWeek}/{goalDays} this week · Best: {streaks.bestWorkoutWeekStreak}w
           </p>
         </div>
 
-        <div className="rounded-2xl border border-emerald-500/30 bg-emerald-500/10 p-4">
-          <div className="flex items-center gap-1.5 text-xs font-medium text-emerald-300">
-            <Flame className="h-4 w-4" />
+        <div className="rounded-2xl border border-accent/40 bg-accent/15 p-4 shadow-md">
+          <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-accent">
+            <Flame className="h-4 w-4 text-accent" />
             Food log streak
           </div>
-          <p className="mt-1 text-2xl font-bold text-slate-100">
-            {streaks.foodDayStreak} <span className="text-xs font-normal text-slate-300">days</span>
+          <p className="font-stat mt-1 text-3xl font-bold text-slate-50">
+            {streaks.foodDayStreak} <span className="text-sm font-medium text-slate-200">days</span>
           </p>
-          <p className="mt-0.5 text-[11px] text-slate-300">Best: {streaks.bestFoodDayStreak} days</p>
+          <p className="mt-0.5 text-[11px] text-slate-200">Best: {streaks.bestFoodDayStreak} days</p>
         </div>
       </section>
 

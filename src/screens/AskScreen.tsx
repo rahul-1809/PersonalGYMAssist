@@ -94,8 +94,10 @@ export function AskScreen({
     <div className="space-y-4 pb-8">
       <header className="flex items-center justify-between">
         <div>
-          <h1 className="text-xl font-bold text-slate-100">Ask & Feedback</h1>
-          <p className="text-xs text-slate-400">Uses your profile and recent log summaries.</p>
+          <h1 className="font-heading text-2xl font-bold uppercase tracking-wide text-slate-50">
+            Ask & Feedback
+          </h1>
+          <p className="text-xs text-slate-300">Uses your profile and recent log summaries.</p>
         </div>
         <button
           type="button"

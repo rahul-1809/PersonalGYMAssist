@@ -216,8 +216,10 @@ export function ProfileScreen({ profile, exercises, onDataChanged }: ProfileScre
   return (
     <div className="space-y-5 pb-8">
       <header>
-        <h1 className="text-xl font-bold text-slate-100">Profile & Routine</h1>
-        <p className="text-sm text-slate-400">Entered once, editable anytime. Stored on this device.</p>
+        <h1 className="font-heading text-2xl font-bold uppercase tracking-wide text-slate-50">
+          Profile & Routine
+        </h1>
+        <p className="text-sm text-slate-300">Entered once, editable anytime. Stored on this device.</p>
       </header>
 
       <SafetyBanner />
