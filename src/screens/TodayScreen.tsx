@@ -7,12 +7,12 @@ import type { LogTab } from './LogScreen';
 import type { Exercise, FeedbackWarning, FoodEntry, Profile, StreakStats, WorkoutSet } from '../types';
 
 const DAILY_QUOTES = [
-  'Show up on the days you do not feel like it—those are the days that build the habit.',
+  'Show up on the days you do not feel like it. Those are the days that build the habit.',
   'Small weight jumps add up faster than chasing a new max every week.',
-  'Leave 1–3 clean reps in the tank and let consistency do the heavy lifting.',
+  'Leave 1 to 3 clean reps in the tank and let consistency do the heavy lifting.',
   'You do not need a perfect workout. You just need to keep the chain unbroken.',
   'Track your numbers, beat last session by one rep, and call it a win.',
-  'Muscles grow while you recover—hit your protein and respect rest days.',
+  'Muscles grow while you recover. Hit your protein and respect rest days.',
   'One good session today makes tomorrow easier to start.',
 ];
 

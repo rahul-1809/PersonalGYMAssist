@@ -9,12 +9,13 @@ import {
 } from 'lucide-react';
 import { db } from '../db/database';
 import { getTodayISO } from '../lib/dates';
-import { askAi, buildAiContext } from '../lib/ai';
+import { askAiStream, buildAiContext } from '../lib/ai';
 import {
   AI_PROVIDER_LIST,
   AI_PROVIDERS,
   fetchProviderModels,
 } from '../lib/aiProviders';
+import { AiMessageText } from '../components/AiMessageText';
 import { SafetyBanner } from '../components/SafetyBanner';
 import type {
   AiProviderId,
@@ -25,6 +26,8 @@ import type {
   FeedbackWarning,
   FoodEntry,
   Profile,
+  SavedMeal,
+  StreakStats,
   WorkoutSet,
 } from '../types';
 
@@ -87,7 +90,9 @@ interface AskScreenProps {
   exercises: Exercise[];
   workoutSets: WorkoutSet[];
   foodEntries: FoodEntry[];
+  savedMeals?: SavedMeal[];
   bodyWeights: BodyWeightEntry[];
+  streaks?: StreakStats;
   warnings: FeedbackWarning[];
   fetchImpl?: typeof fetch;
 }
@@ -97,12 +102,16 @@ export function AskScreen({
   exercises,
   workoutSets,
   foodEntries,
+  savedMeals = [],
   bodyWeights,
+  streaks,
   warnings,
   fetchImpl,
 }: AskScreenProps) {
   const [settings, setSettings] = useState<AiSettings>(loadSettings);
+  const [draft, setDraft] = useState<AiSettings>(loadSettings);
   const [showSettings, setShowSettings] = useState<boolean>(false);
+  const [settingsStatus, setSettingsStatus] = useState<string>('');
   const [modelLists, setModelLists] = useState<Record<AiProviderId, string[]>>(() => ({
     gemini: AI_PROVIDERS.gemini.suggestedModels,
     openai: AI_PROVIDERS.openai.suggestedModels,
@@ -116,15 +125,21 @@ export function AskScreen({
   const [sessions, setSessions] = useState<ChatSession[]>([]);
   const [activeSessionId, setActiveSessionId] = useState<string | null>(null);
   const [question, setQuestion] = useState<string>('');
+  const [streamingText, setStreamingText] = useState<string>('');
+  const [pendingQuestion, setPendingQuestion] = useState<string>('');
   const [error, setError] = useState<string>('');
   const [loading, setLoading] = useState<boolean>(false);
 
-  const providerMeta = AI_PROVIDERS[settings.provider];
-  const currentApiKey = settings.apiKeys[settings.provider] ?? '';
-  const currentModel = settings.models[settings.provider] || providerMeta.defaultModel;
+  const activeProviderMeta = AI_PROVIDERS[settings.provider];
+  const activeModel = settings.models[settings.provider] || activeProviderMeta.defaultModel;
+
+  const draftProviderMeta = AI_PROVIDERS[draft.provider];
+  const draftApiKey = draft.apiKeys[draft.provider] ?? '';
+  const draftModel = draft.models[draft.provider] || draftProviderMeta.defaultModel;
   const availableModels = Array.from(
-    new Set([currentModel, ...(modelLists[settings.provider] ?? providerMeta.suggestedModels)]),
+    new Set([draftModel, ...(modelLists[draft.provider] ?? draftProviderMeta.suggestedModels)]),
   );
+
   const activeSession = sessions.find((s) => s.id === activeSessionId) ?? null;
   const messages: ChatMessage[] = activeSession?.messages ?? [];
 
@@ -143,39 +158,29 @@ export function AskScreen({
     };
   }, []);
 
-  function updateSettings(next: AiSettings) {
-    setSettings(next);
-    localStorage.setItem(AI_SETTINGS_KEY, JSON.stringify(next));
-  }
-
-  function handleProviderChange(provider: AiProviderId) {
+  function openSettings() {
+    setDraft(settings);
     setModelNote('');
-    updateSettings({ ...settings, provider });
+    setSettingsStatus('');
+    setShowSettings(true);
   }
 
-  function handleApiKeyChange(apiKey: string) {
-    updateSettings({
-      ...settings,
-      apiKeys: { ...settings.apiKeys, [settings.provider]: apiKey },
-    });
-  }
-
-  function handleModelChange(model: string) {
-    updateSettings({
-      ...settings,
-      models: { ...settings.models, [settings.provider]: model },
-    });
+  function handleSaveSettings() {
+    setSettings(draft);
+    localStorage.setItem(AI_SETTINGS_KEY, JSON.stringify(draft));
+    setShowSettings(false);
+    setSettingsStatus(`Saved: ${AI_PROVIDERS[draft.provider].label} · ${draft.models[draft.provider]}`);
   }
 
   async function handleRefreshModels() {
     setRefreshingModels(true);
     setModelNote('');
-    const result = await fetchProviderModels(settings.provider, currentApiKey, fetchImpl);
-    setModelLists((prev) => ({ ...prev, [settings.provider]: result.models }));
+    const result = await fetchProviderModels(draft.provider, draftApiKey, fetchImpl);
+    setModelLists((prev) => ({ ...prev, [draft.provider]: result.models }));
     if (result.live) {
-      setModelNote(`Loaded ${result.models.length} live models from ${providerMeta.label}.`);
+      setModelNote(`Loaded ${result.models.length} live models from ${draftProviderMeta.label}.`);
     } else {
-      setModelNote('Using curated model list (enter a valid key or provider may block browser model listing).');
+      setModelNote('Using curated model list (enter a valid key or provider may block browser listing).');
     }
     setRefreshingModels(false);
   }
@@ -200,32 +205,37 @@ export function AskScreen({
     if (!trimmed) return;
     setError('');
     setLoading(true);
+    setPendingQuestion(trimmed);
+    setStreamingText('');
 
     try {
       const endpoint =
         settings.provider === 'custom'
           ? settings.customEndpoint.trim()
-          : providerMeta.chatEndpoint;
+          : activeProviderMeta.chatEndpoint;
 
       const context = buildAiContext({
         profile,
         exercises,
         workoutSets,
         foodEntries,
+        savedMeals,
         bodyWeights,
+        streaks,
         warnings,
         today: getTodayISO(),
       });
 
-      const reply = await askAi(
+      const reply = await askAiStream(
         {
           provider: settings.provider,
           endpoint,
-          model: currentModel,
-          apiKey: currentApiKey,
+          model: activeModel,
+          apiKey: settings.apiKeys[settings.provider] ?? '',
         },
         context,
         trimmed,
+        (chunk) => setStreamingText((prev) => prev + chunk),
         fetchImpl,
         messages,
       );
@@ -238,7 +248,7 @@ export function AskScreen({
         ? {
             ...activeSession,
             provider: settings.provider,
-            model: currentModel,
+            model: activeModel,
             messages: [...activeSession.messages, userMsg, assistantMsg],
             updatedAt: now,
           }
@@ -246,7 +256,7 @@ export function AskScreen({
             id: `chat-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
             title: makeTitle(trimmed),
             provider: settings.provider,
-            model: currentModel,
+            model: activeModel,
             messages: [userMsg, assistantMsg],
             createdAt: now,
             updatedAt: now,
@@ -263,6 +273,8 @@ export function AskScreen({
       setError(err instanceof Error ? err.message : 'Something went wrong.');
     } finally {
       setLoading(false);
+      setPendingQuestion('');
+      setStreamingText('');
     }
   }
 
@@ -274,7 +286,7 @@ export function AskScreen({
             Ask & Feedback
           </h1>
           <p className="text-xs text-stone-400">
-            {providerMeta.label} · {currentModel}
+            {activeProviderMeta.label} · {activeModel}
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -288,7 +300,7 @@ export function AskScreen({
           </button>
           <button
             type="button"
-            onClick={() => setShowSettings((v) => !v)}
+            onClick={() => (showSettings ? setShowSettings(false) : openSettings())}
             className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-stone-700 bg-stone-900 px-3 py-1.5 text-xs font-semibold text-stone-200 hover:bg-stone-800"
           >
             <Settings className="h-4 w-4" />
@@ -299,18 +311,25 @@ export function AskScreen({
 
       <SafetyBanner compact />
 
+      {settingsStatus && !showSettings && (
+        <p className="text-xs text-sky-300">{settingsStatus}</p>
+      )}
+
       {showSettings && (
         <section className="space-y-3 rounded-2xl border border-stone-800 bg-stone-900 p-4 text-xs">
           <p className="text-stone-400">
-            Keys are saved only in this browser and sent directly to your chosen provider.
+            Choose a provider, enter your key, pick a model, and tap Save Settings. Keys stay only in this browser.
           </p>
 
           <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
             <label className="block">
               <span className="block font-medium text-stone-300">Provider</span>
               <select
-                value={settings.provider}
-                onChange={(e) => handleProviderChange(e.target.value as AiProviderId)}
+                value={draft.provider}
+                onChange={(e) => {
+                  setModelNote('');
+                  setDraft((prev) => ({ ...prev, provider: e.target.value as AiProviderId }));
+                }}
                 className="mt-1 w-full rounded-lg border border-stone-700 bg-stone-950 px-3 py-2 text-stone-100"
               >
                 {AI_PROVIDER_LIST.map((id) => (
@@ -322,12 +341,17 @@ export function AskScreen({
             </label>
 
             <label className="block">
-              <span className="block font-medium text-stone-300">API Key ({providerMeta.label})</span>
+              <span className="block font-medium text-stone-300">API Key ({draftProviderMeta.label})</span>
               <input
                 type="password"
-                value={currentApiKey}
-                onChange={(e) => handleApiKeyChange(e.target.value)}
-                placeholder={providerMeta.keyPlaceholder}
+                value={draftApiKey}
+                onChange={(e) =>
+                  setDraft((prev) => ({
+                    ...prev,
+                    apiKeys: { ...prev.apiKeys, [prev.provider]: e.target.value },
+                  }))
+                }
+                placeholder={draftProviderMeta.keyPlaceholder}
                 className="mt-1 w-full rounded-lg border border-stone-700 bg-stone-950 px-3 py-2 text-stone-100"
               />
             </label>
@@ -337,18 +361,28 @@ export function AskScreen({
             <div className="flex items-end gap-2">
               <label className="flex-1">
                 <span className="block font-medium text-stone-300">Model</span>
-                {settings.provider === 'custom' ? (
+                {draft.provider === 'custom' ? (
                   <input
                     type="text"
-                    value={currentModel}
-                    onChange={(e) => handleModelChange(e.target.value)}
+                    value={draftModel}
+                    onChange={(e) =>
+                      setDraft((prev) => ({
+                        ...prev,
+                        models: { ...prev.models, custom: e.target.value },
+                      }))
+                    }
                     placeholder="model-name"
                     className="mt-1 w-full rounded-lg border border-stone-700 bg-stone-950 px-3 py-2 text-stone-100"
                   />
                 ) : (
                   <select
-                    value={currentModel}
-                    onChange={(e) => handleModelChange(e.target.value)}
+                    value={draftModel}
+                    onChange={(e) =>
+                      setDraft((prev) => ({
+                        ...prev,
+                        models: { ...prev.models, [prev.provider]: e.target.value },
+                      }))
+                    }
                     className="mt-1 w-full rounded-lg border border-stone-700 bg-stone-950 px-3 py-2 text-stone-100"
                   >
                     {availableModels.map((m) => (
@@ -359,7 +393,7 @@ export function AskScreen({
                   </select>
                 )}
               </label>
-              {settings.provider !== 'custom' && (
+              {draft.provider !== 'custom' && (
                 <button
                   type="button"
                   onClick={handleRefreshModels}
@@ -372,13 +406,13 @@ export function AskScreen({
               )}
             </div>
 
-            {settings.provider === 'custom' && (
+            {draft.provider === 'custom' && (
               <label className="block">
                 <span className="block font-medium text-stone-300">Custom Endpoint</span>
                 <input
                   type="url"
-                  value={settings.customEndpoint}
-                  onChange={(e) => updateSettings({ ...settings, customEndpoint: e.target.value })}
+                  value={draft.customEndpoint}
+                  onChange={(e) => setDraft((prev) => ({ ...prev, customEndpoint: e.target.value }))}
                   placeholder="https://api.example.com/v1/chat/completions"
                   className="mt-1 w-full rounded-lg border border-stone-700 bg-stone-950 px-3 py-2 text-stone-100"
                 />
@@ -387,12 +421,29 @@ export function AskScreen({
           </div>
 
           {modelNote && <p className="text-[11px] text-sky-300">{modelNote}</p>}
+
+          <div className="flex flex-wrap gap-2 pt-1">
+            <button
+              type="button"
+              onClick={handleSaveSettings}
+              className="min-h-[44px] rounded-xl bg-orange-500 px-5 py-2 text-xs font-bold text-stone-950 transition hover:bg-orange-400"
+            >
+              Save Settings
+            </button>
+            <button
+              type="button"
+              onClick={() => setShowSettings(false)}
+              className="min-h-[44px] rounded-xl border border-stone-700 px-4 py-2 text-xs font-medium text-stone-200 hover:bg-stone-800"
+            >
+              Cancel
+            </button>
+          </div>
         </section>
       )}
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-        {/* Left column: Chat Sessions & Feedback */}
-        <div className="space-y-4 lg:col-span-4">
+        {/* Left column: Sessions & Feedback */}
+        <div className="order-2 space-y-4 lg:order-1 lg:col-span-4">
           <section className="space-y-2 rounded-2xl border border-stone-800 bg-stone-900 p-4">
             <h2 className="font-heading text-sm font-bold uppercase tracking-wide text-stone-300">
               Chat Sessions
@@ -455,25 +506,42 @@ export function AskScreen({
         </div>
 
         {/* Right column: Active Chat Thread */}
-        <section className="flex flex-col justify-between space-y-3 rounded-2xl border border-stone-800 bg-stone-900 p-4 lg:col-span-8">
+        <section className="order-1 flex flex-col justify-between space-y-3 rounded-2xl border border-stone-800 bg-stone-900 p-4 lg:order-2 lg:col-span-8">
           <div className="space-y-2.5">
-            {messages.length === 0 ? (
+            {messages.length === 0 && !pendingQuestion ? (
               <p className="text-xs text-stone-400">
                 Start a conversation—e.g. &ldquo;Why did my bench press stall?&rdquo; or &ldquo;Suggest a quick veg high-protein dinner.&rdquo; Follow-up questions remember this session.
               </p>
             ) : (
-              messages.map((m, idx) => (
-                <div
-                  key={`${m.createdAt}-${idx}`}
-                  className={`rounded-xl px-3.5 py-2.5 text-sm leading-relaxed ${
-                    m.role === 'user'
-                      ? 'ml-8 bg-orange-500/20 text-orange-100'
-                      : 'mr-8 bg-stone-950 text-stone-100'
-                  }`}
-                >
-                  {m.text}
-                </div>
-              ))
+              <>
+                {messages.map((m, idx) => (
+                  <div
+                    key={`${m.createdAt}-${idx}`}
+                    className={`rounded-xl px-3.5 py-2.5 text-sm leading-relaxed ${
+                      m.role === 'user'
+                        ? 'ml-8 bg-orange-500/20 text-orange-100'
+                        : 'mr-4 bg-stone-950 text-stone-100'
+                    }`}
+                  >
+                    {m.role === 'assistant' ? <AiMessageText text={m.text} /> : m.text}
+                  </div>
+                ))}
+
+                {pendingQuestion && (
+                  <>
+                    <div className="ml-8 rounded-xl bg-orange-500/20 px-3.5 py-2.5 text-sm leading-relaxed text-orange-100">
+                      {pendingQuestion}
+                    </div>
+                    <div className="mr-4 rounded-xl bg-stone-950 px-3.5 py-2.5 text-sm leading-relaxed text-stone-100">
+                      {streamingText ? (
+                        <AiMessageText text={streamingText} />
+                      ) : (
+                        <span className="text-xs text-stone-400">Thinking…</span>
+                      )}
+                    </div>
+                  </>
+                )}
+              </>
             )}
           </div>
 
@@ -499,7 +567,7 @@ export function AskScreen({
                 className="flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-xl bg-orange-500 py-2.5 text-sm font-bold text-stone-950 transition hover:bg-orange-400 disabled:opacity-60"
               >
                 <Send className="h-4 w-4" />
-                {loading ? 'Thinking...' : 'Send'}
+                {loading ? 'Streaming...' : 'Send'}
               </button>
             </form>
           </div>

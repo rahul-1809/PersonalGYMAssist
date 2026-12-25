@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { buildAiContext, askAi } from '../ai';
+import { buildAiContext, askAi, askAiStream } from '../ai';
 import { EXERCISE_SEED } from '../../db/exerciseSeed';
 import type { Profile } from '../../types';
 
@@ -202,5 +202,128 @@ describe('AI context and adapter', () => {
     const [url] = mockFetch.mock.calls[0];
     expect(String(url)).toContain('/v1beta/models/gemini-3.5-flash:generateContent');
     expect(String(url)).not.toContain('models%2F');
+  });
+
+  it('test_buildAiContext_includes_routine_equipment_saved_meals_streaks_and_14d_food', () => {
+    const context = buildAiContext({
+      profile: {
+        ...profile,
+        availableEquipment: ['barbell', 'dumbbells'],
+        routine: [
+          {
+            id: 'd1',
+            name: 'Push Day',
+            items: [{ id: 'i1', exerciseId: 'bench-press', sets: 3, reps: '8-12' }],
+          },
+        ],
+      },
+      exercises: EXERCISE_SEED,
+      workoutSets: [
+        { id: 1, date: '2026-12-20', exerciseId: 'bench-press', setNumber: 1, reps: 8, weight: 60, isWarmup: false, notes: 'Felt strong', createdAt: '' },
+      ],
+      foodEntries: [
+        { id: 1, date: '2026-12-15', food: 'Paneer bowl', quantity: '1', calories: 500, proteinGrams: 30, createdAt: '' },
+      ],
+      savedMeals: [
+        { id: 1, name: 'Protein Oats', quantity: '1 bowl', calories: 420, proteinGrams: 32 },
+      ],
+      bodyWeights: [
+        { id: 1, date: '2026-12-20', weight: 71.5 },
+        { id: 2, date: '2026-12-24', weight: 72.5 },
+      ],
+      streaks: {
+        workoutWeekStreak: 3,
+        bestWorkoutWeekStreak: 4,
+        workoutsThisWeek: 2,
+        foodDayStreak: 5,
+        bestFoodDayStreak: 7,
+        isActiveToday: true,
+      },
+      warnings: [],
+      today: '2026-12-25',
+    });
+
+    expect(context).toContain('barbell, dumbbells');
+    expect(context).toContain('Push Day');
+    expect(context).toContain('Protein Oats');
+    expect(context).toContain('3w streak');
+    expect(context).toContain('2026-12-15');
+    expect(context).toContain('7d avg');
+  });
+
+  it('test_askAiStream_streams_openai_sse_chunks_in_order', async () => {
+    const encoder = new TextEncoder();
+    const stream = new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(encoder.encode('data: {"choices":[{"delta":{"content":"Hello "}}]}\n\n'));
+        controller.enqueue(encoder.encode('data: {"choices":[{"delta":{"content":"world!"}}]}\n\ndata: [DONE]\n\n'));
+        controller.close();
+      },
+    });
+    const mockFetch = vi.fn().mockResolvedValue(
+      new Response(stream, { status: 200, headers: { 'Content-Type': 'text/event-stream' } }),
+    );
+
+    const chunks: string[] = [];
+    const reply = await askAiStream(
+      { provider: 'openai', endpoint: 'https://api.openai.com/v1/chat/completions', model: 'gpt-4o-mini', apiKey: 'sk-test' },
+      'Goal: muscle gain',
+      'Hi',
+      (c) => chunks.push(c),
+      mockFetch as unknown as typeof fetch,
+    );
+
+    expect(reply).toBe('Hello world!');
+    expect(chunks).toEqual(['Hello ', 'world!']);
+  });
+
+  it('test_askAiStream_streams_gemini_sse_chunks', async () => {
+    const encoder = new TextEncoder();
+    const stream = new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(encoder.encode('data: {"candidates":[{"content":{"parts":[{"text":"Eat "}]}}]}\n\n'));
+        controller.enqueue(encoder.encode('data: {"candidates":[{"content":{"parts":[{"text":"protein."}]}}]}\n\n'));
+        controller.close();
+      },
+    });
+    const mockFetch = vi.fn().mockResolvedValue(
+      new Response(stream, { status: 200, headers: { 'Content-Type': 'text/event-stream' } }),
+    );
+
+    const chunks: string[] = [];
+    const reply = await askAiStream(
+      { provider: 'gemini', endpoint: '', model: 'models/gemini-2.5-flash', apiKey: 'AIza-test' },
+      'Goal: muscle gain',
+      'Tip?',
+      (c) => chunks.push(c),
+      mockFetch as unknown as typeof fetch,
+    );
+
+    expect(reply).toBe('Eat protein.');
+    expect(chunks).toEqual(['Eat ', 'protein.']);
+    const [url] = mockFetch.mock.calls[0];
+    expect(String(url)).toContain('streamGenerateContent?alt=sse');
+    expect(String(url)).not.toContain('models%2F');
+  });
+
+  it('test_askAiStream_falls_back_to_json_when_response_has_no_stream_body', async () => {
+    const mockFetch = vi.fn().mockResolvedValue({
+      ok: true,
+      body: null,
+      headers: { get: () => 'application/json' },
+      json: async () => ({ choices: [{ message: { content: 'Non-stream reply' } }] }),
+    });
+
+    const chunks: string[] = [];
+    const reply = await askAiStream(
+      { provider: 'openai', endpoint: 'https://api.openai.com/v1/chat/completions', model: 'gpt-4o-mini', apiKey: 'sk-test' },
+      'ctx',
+      'Hi',
+      (c) => chunks.push(c),
+      mockFetch as unknown as typeof fetch,
+    );
+
+    expect(reply).toBe('Non-stream reply');
+    expect(chunks).toEqual(['Non-stream reply']);
   });
 });

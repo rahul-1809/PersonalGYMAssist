@@ -91,6 +91,46 @@ describe('AskScreen', () => {
 
     fireEvent.change(screen.getByLabelText(/provider/i), { target: { value: 'gemini' } });
     expect((screen.getByLabelText(/api key/i) as HTMLInputElement).value).toBe('gem-key-123');
+
+    // Explicit Save Settings commits and closes the panel
+    fireEvent.click(screen.getByRole('button', { name: /save settings/i }));
+    expect(screen.queryByLabelText(/api key/i)).not.toBeInTheDocument();
+    expect(screen.getByText(/Saved: Google Gemini/i)).toBeInTheDocument();
+  });
+
+  it('test_ask_screen_renders_formatted_bullet_points', async () => {
+    await db.chatSessions.put({
+      id: 'fmt-1',
+      title: 'Protein ideas',
+      provider: 'gemini',
+      model: 'gemini-2.5-flash',
+      messages: [
+        {
+          role: 'assistant',
+          text: 'Try these:\n- **Paneer bowl**: 30g protein\n- **Greek yogurt**: 20g protein',
+          createdAt: '2026-12-25T10:00:00.000Z',
+        },
+      ],
+      createdAt: '2026-12-25T10:00:00.000Z',
+      updatedAt: '2026-12-25T10:00:00.000Z',
+    });
+
+    render(
+      <AskScreen
+        profile={null}
+        exercises={EXERCISE_SEED}
+        workoutSets={[]}
+        foodEntries={[]}
+        bodyWeights={[]}
+        warnings={[]}
+      />,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText('Paneer bowl').tagName).toBe('STRONG');
+    });
+    expect(screen.getByText(/30g protein/i).closest('li')).not.toBeNull();
+    expect(screen.getByText(/20g protein/i).closest('li')).not.toBeNull();
   });
 
   it('test_creating_and_switching_chat_sessions_persists_in_indexeddb', async () => {

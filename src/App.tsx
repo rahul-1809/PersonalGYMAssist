@@ -125,7 +125,9 @@ export function App() {
             exercises={exercises}
             workoutSets={workoutSets}
             foodEntries={foodEntries}
+            savedMeals={savedMeals}
             bodyWeights={bodyWeights}
+            streaks={streaks}
             warnings={warnings}
           />
         )}
