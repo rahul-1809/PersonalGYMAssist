@@ -3,10 +3,11 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { db, ensureSeeded } from '../../db/database';
 import { EXERCISE_SEED } from '../../db/exerciseSeed';
 import { ProfileScreen } from '../ProfileScreen';
+import { RoutineScreen } from '../RoutineScreen';
 import { LogScreen } from '../LogScreen';
 import { getTodayISO, addDaysISO } from '../../lib/dates';
 
-describe('ProfileScreen and Workout LogScreen', () => {
+describe('ProfileScreen, RoutineScreen, and Workout LogScreen', () => {
   beforeEach(async () => {
     await db.transaction(
       'rw',
@@ -27,12 +28,12 @@ describe('ProfileScreen and Workout LogScreen', () => {
     render(
       <ProfileScreen
         profile={null}
-        exercises={EXERCISE_SEED}
         onDataChanged={async () => {}}
       />,
     );
 
     expect(screen.getByText(/not medical advice/i)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /suggest routine/i })).not.toBeInTheDocument();
     fireEvent.change(screen.getByLabelText(/name/i), { target: { value: 'Rahul' } });
     fireEvent.click(screen.getByRole('button', { name: /save profile/i }));
 
@@ -71,14 +72,16 @@ describe('ProfileScreen and Workout LogScreen', () => {
     const profile = (await db.profile.get('me'))!;
 
     render(
-      <ProfileScreen
+      <RoutineScreen
         profile={profile}
         exercises={EXERCISE_SEED}
         onDataChanged={async () => {}}
+        onGoToProfile={() => {}}
       />,
     );
 
-    fireEvent.click(screen.getByRole('button', { name: /suggest routine/i }));
+    expect(screen.getByText(/evidence-based guidance/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /^suggest$/i }));
     expect(screen.getByText(/suggested routine preview/i)).toBeInTheDocument();
 
     // Dismissing keeps original routine intact
@@ -86,7 +89,7 @@ describe('ProfileScreen and Workout LogScreen', () => {
     expect(screen.getByDisplayValue('Original Day')).toBeInTheDocument();
 
     // Suggest again and accept
-    fireEvent.click(screen.getByRole('button', { name: /suggest routine/i }));
+    fireEvent.click(screen.getByRole('button', { name: /^suggest$/i }));
     fireEvent.click(screen.getByRole('button', { name: /accept suggestion/i }));
     expect(screen.queryByDisplayValue('Original Day')).not.toBeInTheDocument();
   });
@@ -127,7 +130,6 @@ describe('ProfileScreen and Workout LogScreen', () => {
     render(
       <ProfileScreen
         profile={null}
-        exercises={EXERCISE_SEED}
         onDataChanged={async () => {}}
       />,
     );
@@ -147,7 +149,6 @@ describe('ProfileScreen and Workout LogScreen', () => {
     render(
       <ProfileScreen
         profile={null}
-        exercises={EXERCISE_SEED}
         onDataChanged={async () => {}}
       />,
     );

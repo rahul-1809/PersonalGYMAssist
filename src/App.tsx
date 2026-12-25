@@ -5,7 +5,7 @@ import { analyzeFeedback } from './lib/feedback';
 import { computeStreaks } from './lib/streak';
 import { BottomNav, type ScreenId } from './components/BottomNav';
 import { TodayScreen } from './screens/TodayScreen';
-import { LogScreen } from './screens/LogScreen';
+import { LogScreen, type LogTab } from './screens/LogScreen';
 import { ProgressScreen } from './screens/ProgressScreen';
 import { AskScreen } from './screens/AskScreen';
 import { ProfileScreen } from './screens/ProfileScreen';
@@ -13,7 +13,7 @@ import type { BodyWeightEntry, Exercise, FoodEntry, Profile, SavedMeal, WorkoutS
 
 export function App() {
   const [screen, setScreen] = useState<ScreenId>('today');
-  const [logTab, setLogTab] = useState<'workout' | 'food'>('workout');
+  const [logTab, setLogTab] = useState<LogTab>('workout');
   const [ready, setReady] = useState(false);
 
   const [profile, setProfile] = useState<Profile | null>(null);
@@ -66,7 +66,7 @@ export function App() {
     [workoutSets, foodEntries, profile?.daysPerWeek, today],
   );
 
-  function handleNavigate(next: ScreenId, nextLogTab?: 'workout' | 'food') {
+  function handleNavigate(next: ScreenId, nextLogTab?: LogTab) {
     if (nextLogTab) setLogTab(nextLogTab);
     setScreen(next);
   }
@@ -102,6 +102,7 @@ export function App() {
             foodEntries={foodEntries}
             savedMeals={savedMeals}
             onDataChanged={reload}
+            onGoToProfile={() => handleNavigate('profile')}
           />
         )}
         {screen === 'progress' && (
@@ -127,7 +128,7 @@ export function App() {
           />
         )}
         {screen === 'profile' && (
-          <ProfileScreen profile={profile} exercises={exercises} onDataChanged={reload} />
+          <ProfileScreen profile={profile} onDataChanged={reload} />
         )}
       </main>
 

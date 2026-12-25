@@ -1,19 +1,16 @@
 import { useState, useRef } from 'react';
-import { Download, Plus, Sparkles, Trash2, Upload } from 'lucide-react';
+import { Download, Sparkles, Upload } from 'lucide-react';
 import { db } from '../db/database';
 import { exportBackup, importBackup } from '../db/backup';
-import { applyRoutineSuggestion, suggestRoutine } from '../lib/routine';
 import { suggestTargets } from '../lib/targets';
 import { SafetyBanner } from '../components/SafetyBanner';
 import type {
   BackupPayload,
   Diet,
   Equipment,
-  Exercise,
   Experience,
   Goal,
   Profile,
-  RoutineDay,
   Sex,
   Unit,
 } from '../types';
@@ -47,17 +44,13 @@ function defaultProfile(): Profile {
 
 interface ProfileScreenProps {
   profile: Profile | null;
-  exercises: Exercise[];
   onDataChanged: () => Promise<void>;
 }
 
-export function ProfileScreen({ profile, exercises, onDataChanged }: ProfileScreenProps) {
+export function ProfileScreen({ profile, onDataChanged }: ProfileScreenProps) {
   const [form, setForm] = useState<Profile>(() => profile ?? defaultProfile());
-  const [suggestedRoutine, setSuggestedRoutine] = useState<RoutineDay[] | null>(null);
   const [status, setStatus] = useState<string>('');
   const fileRef = useRef<HTMLInputElement>(null);
-
-  const exById = new Map(exercises.map((e) => [e.id, e]));
 
   function updateField<K extends keyof Profile>(key: K, value: Profile[K]) {
     setForm((prev) => ({ ...prev, [key]: value }));
@@ -78,6 +71,7 @@ export function ProfileScreen({ profile, exercises, onDataChanged }: ProfileScre
     const record: Profile = {
       ...form,
       id: 'me',
+      routine: profile?.routine ?? form.routine,
       updatedAt: new Date().toISOString(),
     };
     await db.profile.put(record);
@@ -93,95 +87,6 @@ export function ProfileScreen({ profile, exercises, onDataChanged }: ProfileScre
       proteinTarget: suggested.proteinGrams,
     }));
     setStatus(`Suggested targets applied: ${suggested.calories} kcal, ${suggested.proteinGrams}g protein. Click Save to keep.`);
-  }
-
-  function handleSuggestRoutine() {
-    const preview = suggestRoutine(form, exercises);
-    setSuggestedRoutine(preview);
-  }
-
-  function handleAcceptSuggestion() {
-    if (!suggestedRoutine) return;
-    setForm((prev) => ({
-      ...prev,
-      routine: applyRoutineSuggestion(prev.routine, suggestedRoutine, true),
-    }));
-    setSuggestedRoutine(null);
-    setStatus('Suggested routine accepted. Click Save Profile to store it.');
-  }
-
-  function handleDismissSuggestion() {
-    setForm((prev) => ({
-      ...prev,
-      routine: applyRoutineSuggestion(prev.routine, suggestedRoutine ?? [], false),
-    }));
-    setSuggestedRoutine(null);
-  }
-
-  function addRoutineDay() {
-    setForm((prev) => ({
-      ...prev,
-      routine: [
-        ...prev.routine,
-        { id: `day-${Date.now()}`, name: `Day ${prev.routine.length + 1}`, items: [] },
-      ],
-    }));
-  }
-
-  function removeRoutineDay(dayId: string) {
-    setForm((prev) => ({
-      ...prev,
-      routine: prev.routine.filter((d) => d.id !== dayId),
-    }));
-  }
-
-  function renameRoutineDay(dayId: string, name: string) {
-    setForm((prev) => ({
-      ...prev,
-      routine: prev.routine.map((d) => (d.id === dayId ? { ...d, name } : d)),
-    }));
-  }
-
-  function addItemToDay(dayId: string) {
-    const defaultExId = exercises[0]?.id ?? 'push-up';
-    setForm((prev) => ({
-      ...prev,
-      routine: prev.routine.map((d) =>
-        d.id === dayId
-          ? {
-              ...d,
-              items: [
-                ...d.items,
-                { id: `item-${Date.now()}`, exerciseId: defaultExId, sets: 3, reps: '8-12' },
-              ],
-            }
-          : d,
-      ),
-    }));
-  }
-
-  function updateItem(
-    dayId: string,
-    itemId: string,
-    patch: Partial<{ exerciseId: string; sets: number; reps: string }>,
-  ) {
-    setForm((prev) => ({
-      ...prev,
-      routine: prev.routine.map((d) =>
-        d.id === dayId
-          ? { ...d, items: d.items.map((it) => (it.id === itemId ? { ...it, ...patch } : it)) }
-          : d,
-      ),
-    }));
-  }
-
-  function removeItem(dayId: string, itemId: string) {
-    setForm((prev) => ({
-      ...prev,
-      routine: prev.routine.map((d) =>
-        d.id === dayId ? { ...d, items: d.items.filter((it) => it.id !== itemId) } : d,
-      ),
-    }));
   }
 
   async function handleExport() {
@@ -217,9 +122,9 @@ export function ProfileScreen({ profile, exercises, onDataChanged }: ProfileScre
     <div className="space-y-5 pb-8">
       <header>
         <h1 className="font-heading text-2xl font-bold uppercase tracking-wide text-stone-50">
-          Profile & Routine
+          Profile
         </h1>
-        <p className="text-sm text-stone-300">Entered once, editable anytime. Stored on this device.</p>
+        <p className="text-sm text-stone-300">Entered once, editable anytime. Manage your workout routine in Log → Routine.</p>
       </header>
 
       <SafetyBanner />
@@ -462,142 +367,6 @@ export function ProfileScreen({ profile, exercises, onDataChanged }: ProfileScre
               />
             </label>
           </div>
-        </section>
-
-        <section className="space-y-3 rounded-2xl border border-stone-800 bg-stone-900 p-4">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-sm font-semibold uppercase tracking-wide text-stone-400">Workout Routine</h2>
-            <div className="flex gap-2">
-              <button
-                type="button"
-                onClick={handleSuggestRoutine}
-                className="inline-flex items-center gap-1 rounded-lg border border-orange-500/40 bg-orange-500/15 px-2.5 py-1 text-xs font-medium text-orange-400"
-              >
-                <Sparkles className="h-3.5 w-3.5" />
-                Suggest routine
-              </button>
-              <button
-                type="button"
-                onClick={addRoutineDay}
-                className="inline-flex items-center gap-1 rounded-lg border border-stone-700 bg-stone-950 px-2.5 py-1 text-xs font-medium text-stone-200"
-              >
-                <Plus className="h-3.5 w-3.5" />
-                Add day
-              </button>
-            </div>
-          </div>
-
-          {suggestedRoutine && (
-            <div className="space-y-2 rounded-xl border border-orange-500/40 bg-orange-500/10 p-3">
-              <p className="text-xs font-semibold text-orange-400">
-                Suggested routine preview (not applied yet)
-              </p>
-              <ul className="space-y-1.5 text-xs text-stone-200">
-                {suggestedRoutine.map((day) => (
-                  <li key={day.id}>
-                    <span className="font-semibold">{day.name}:</span>{' '}
-                    {day.items
-                      .map((it) => `${exById.get(it.exerciseId)?.name ?? it.exerciseId} (${it.sets}×${it.reps})`)
-                      .join(', ')}
-                  </li>
-                ))}
-              </ul>
-              <div className="flex gap-2 pt-1">
-                <button
-                  type="button"
-                  onClick={handleAcceptSuggestion}
-                  className="rounded-lg bg-orange-500 px-3 py-1.5 text-xs font-bold text-stone-950"
-                >
-                  Accept suggestion
-                </button>
-                <button
-                  type="button"
-                  onClick={handleDismissSuggestion}
-                  className="rounded-lg border border-stone-600 px-3 py-1.5 text-xs font-medium text-stone-200"
-                >
-                  Dismiss
-                </button>
-              </div>
-            </div>
-          )}
-
-          {form.routine.length === 0 ? (
-            <p className="text-xs text-stone-400">
-              No routine yet. Add your own days or tap &ldquo;Suggest routine&rdquo;.
-            </p>
-          ) : (
-            <div className="space-y-3">
-              {form.routine.map((day) => (
-                <div key={day.id} className="space-y-2 rounded-xl border border-stone-800 bg-stone-950 p-3">
-                  <div className="flex items-center gap-2">
-                    <input
-                      type="text"
-                      value={day.name}
-                      onChange={(e) => renameRoutineDay(day.id, e.target.value)}
-                      aria-label="Routine day name"
-                      className="flex-1 rounded-md border border-stone-700 bg-stone-900 px-2.5 py-1 text-sm font-medium text-stone-100"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => removeRoutineDay(day.id)}
-                      aria-label={`Remove ${day.name}`}
-                      className="rounded-md p-1.5 text-stone-400 hover:bg-stone-800 hover:text-rose-400"
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </button>
-                  </div>
-
-                  {day.items.map((item) => (
-                    <div key={item.id} className="grid grid-cols-[1fr_52px_68px_32px] items-center gap-1.5">
-                      <select
-                        value={item.exerciseId}
-                        onChange={(e) => updateItem(day.id, item.id, { exerciseId: e.target.value })}
-                        className="rounded-md border border-stone-700 bg-stone-900 px-2 py-1 text-xs text-stone-100"
-                      >
-                        {exercises.map((ex) => (
-                          <option key={ex.id} value={ex.id}>
-                            {ex.name}
-                          </option>
-                        ))}
-                      </select>
-                      <input
-                        type="number"
-                        min={1}
-                        value={item.sets}
-                        onChange={(e) => updateItem(day.id, item.id, { sets: Number(e.target.value) })}
-                        aria-label="Sets"
-                        className="rounded-md border border-stone-700 bg-stone-900 px-2 py-1 text-xs text-stone-100"
-                      />
-                      <input
-                        type="text"
-                        value={item.reps}
-                        onChange={(e) => updateItem(day.id, item.id, { reps: e.target.value })}
-                        aria-label="Reps"
-                        placeholder="8-12"
-                        className="rounded-md border border-stone-700 bg-stone-900 px-2 py-1 text-xs text-stone-100"
-                      />
-                      <button
-                        type="button"
-                        onClick={() => removeItem(day.id, item.id)}
-                        aria-label="Remove exercise"
-                        className="rounded-md p-1 text-stone-400 hover:text-rose-400"
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </button>
-                    </div>
-                  ))}
-
-                  <button
-                    type="button"
-                    onClick={() => addItemToDay(day.id)}
-                    className="text-xs font-medium text-orange-400 hover:text-orange-400"
-                  >
-                    + Add exercise
-                  </button>
-                </div>
-              ))}
-            </div>
-          )}
         </section>
 
         <button

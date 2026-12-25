@@ -3,6 +3,7 @@ import { getTodayISO } from '../lib/dates';
 import { calculateDailyTotals } from '../lib/food';
 import { EmptyState } from '../components/EmptyState';
 import type { ScreenId } from '../components/BottomNav';
+import type { LogTab } from './LogScreen';
 import type { Exercise, FeedbackWarning, FoodEntry, Profile, StreakStats } from '../types';
 
 interface TodayScreenProps {
@@ -11,7 +12,7 @@ interface TodayScreenProps {
   foodEntries: FoodEntry[];
   warnings: FeedbackWarning[];
   streaks: StreakStats;
-  onNavigate: (screen: ScreenId, logTab?: 'workout' | 'food') => void;
+  onNavigate: (screen: ScreenId, logTab?: LogTab) => void;
 }
 
 export function TodayScreen({
@@ -62,13 +63,22 @@ export function TodayScreen({
       <section className="gym-card space-y-3">
         <div className="flex items-center justify-between">
           <h2 className="font-heading text-lg font-bold uppercase tracking-wide text-stone-100">Planned Workout</h2>
-          <button
-            type="button"
-            onClick={() => onNavigate('log', 'workout')}
-            className="inline-flex items-center gap-1 text-xs font-semibold text-orange-400 hover:text-orange-400"
-          >
-            Log workout <ArrowRight className="h-3.5 w-3.5" />
-          </button>
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={() => onNavigate('log', 'routine')}
+              className="text-xs font-semibold text-sky-400 hover:text-sky-300"
+            >
+              Routine
+            </button>
+            <button
+              type="button"
+              onClick={() => onNavigate('log', 'workout')}
+              className="inline-flex items-center gap-1 text-xs font-semibold text-orange-400 hover:text-orange-400"
+            >
+              Log workout <ArrowRight className="h-3.5 w-3.5" />
+            </button>
+          </div>
         </div>
 
         {plannedDay ? (

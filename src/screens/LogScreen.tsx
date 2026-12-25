@@ -4,16 +4,20 @@ import { db } from '../db/database';
 import { getTodayISO } from '../lib/dates';
 import { calculateDailyTotals, cloneFoodEntriesForDate, getPreviousDate } from '../lib/food';
 import { formatLastSessionSummary, getLastSessionSets } from '../lib/workouts';
+import { RoutineScreen } from './RoutineScreen';
 import type { Exercise, FoodEntry, MuscleGroup, Profile, SavedMeal, WorkoutSet } from '../types';
 
+export type LogTab = 'workout' | 'food' | 'routine';
+
 interface LogScreenProps {
-  initialTab?: 'workout' | 'food';
+  initialTab?: LogTab;
   profile: Profile | null;
   exercises: Exercise[];
   workoutSets: WorkoutSet[];
   foodEntries: FoodEntry[];
   savedMeals: SavedMeal[];
   onDataChanged: () => Promise<void>;
+  onGoToProfile?: () => void;
 }
 
 export function LogScreen({
@@ -24,8 +28,9 @@ export function LogScreen({
   foodEntries,
   savedMeals,
   onDataChanged,
+  onGoToProfile = () => {},
 }: LogScreenProps) {
-  const [tab, setTab] = useState<'workout' | 'food'>(initialTab);
+  const [tab, setTab] = useState<LogTab>(initialTab);
   const [date, setDate] = useState<string>(getTodayISO());
 
   // Workout form state
@@ -185,7 +190,7 @@ export function LogScreen({
         />
       </header>
 
-      <div className="grid grid-cols-2 gap-1.5 rounded-xl border border-stone-800 bg-stone-900 p-1">
+      <div className="grid grid-cols-3 gap-1.5 rounded-xl border border-stone-800 bg-stone-900 p-1">
         <button
           type="button"
           onClick={() => setTab('workout')}
@@ -204,9 +209,25 @@ export function LogScreen({
         >
           Food
         </button>
+        <button
+          type="button"
+          onClick={() => setTab('routine')}
+          className={`min-h-[44px] rounded-lg py-2 text-sm font-bold tracking-wide transition ${
+            tab === 'routine' ? 'bg-orange-500 text-stone-950' : 'text-stone-200 hover:bg-stone-800'
+          }`}
+        >
+          Routine
+        </button>
       </div>
 
-      {tab === 'workout' ? (
+      {tab === 'routine' ? (
+        <RoutineScreen
+          profile={profile}
+          exercises={exercises}
+          onDataChanged={onDataChanged}
+          onGoToProfile={onGoToProfile}
+        />
+      ) : tab === 'workout' ? (
         <div className="space-y-4">
           <form onSubmit={handleAddSet} className="space-y-3 rounded-2xl border border-stone-800 bg-stone-900 p-4">
             <div className="flex items-end gap-2">

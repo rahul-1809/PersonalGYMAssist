@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { suggestRoutine, applyRoutineSuggestion } from '../routine';
+import { suggestRoutine, applyRoutineSuggestion, getRoutineRationale } from '../routine';
 import { EXERCISE_SEED } from '../../db/exerciseSeed';
 import type { Profile, RoutineDay } from '../../types';
 
@@ -72,5 +72,16 @@ describe('routine suggestions', () => {
 
     expect(applyRoutineSuggestion(current, suggested, false)).toBe(current);
     expect(applyRoutineSuggestion(current, suggested, true)).toEqual(suggested);
+  });
+
+  it('test_getRoutineRationale_returns_evidence_based_guidance', () => {
+    const plan = suggestRoutine({ ...baseProfile, daysPerWeek: 4, experience: 'mid' }, EXERCISE_SEED);
+    const rationale = getRoutineRationale({ ...baseProfile, daysPerWeek: 4, experience: 'mid' }, plan, EXERCISE_SEED);
+
+    expect(rationale.splitLabel).toContain('Upper / Lower');
+    expect(rationale.frequencyNote).toContain('2×/week');
+    expect(rationale.volumeNote).toContain('10–16');
+    expect(rationale.orderNote.toLowerCase()).toContain('compound');
+    expect(rationale.progressionNote.toLowerCase()).toContain('double progression');
   });
 });
