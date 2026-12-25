@@ -151,7 +151,7 @@ export async function askAi(
 
   // Google Gemini native REST API (most reliable directly from browsers / Safari)
   if (config.provider === 'gemini') {
-    const model = config.model.trim() || 'gemini-2.5-flash';
+    const model = (config.model.trim() || 'gemini-2.5-flash').replace(/^models\//, '');
     const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
       model,
     )}:generateContent?key=${encodeURIComponent(config.apiKey.trim())}`;

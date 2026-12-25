@@ -177,4 +177,30 @@ describe('AI context and adapter', () => {
       ),
     ).rejects.toThrow(/API key not valid/i);
   });
+
+  it('test_askAi_gemini_strips_leading_models_prefix', async () => {
+    const mockFetch = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        candidates: [{ content: { parts: [{ text: 'Nice goal!' }] } }],
+      }),
+    });
+
+    const reply = await askAi(
+      {
+        provider: 'gemini',
+        endpoint: '',
+        model: 'models/gemini-3.5-flash',
+        apiKey: 'AIza-test',
+      },
+      'Goal: muscle gain',
+      'I am thinking of building muscle',
+      mockFetch as unknown as typeof fetch,
+    );
+
+    expect(reply).toBe('Nice goal!');
+    const [url] = mockFetch.mock.calls[0];
+    expect(String(url)).toContain('/v1beta/models/gemini-3.5-flash:generateContent');
+    expect(String(url)).not.toContain('models%2F');
+  });
 });

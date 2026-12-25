@@ -99,7 +99,8 @@ export async function fetchProviderModels(
     const data = (await res.json()) as { data?: Array<{ id?: string }> };
     const ids = (data.data ?? [])
       .map((item) => item.id?.trim())
-      .filter((id): id is string => Boolean(id));
+      .filter((id): id is string => Boolean(id))
+      .map((id) => (providerId === 'gemini' ? id.replace(/^models\//, '') : id));
 
     if (ids.length === 0) return fallback;
     return { models: Array.from(new Set(ids)), live: true };

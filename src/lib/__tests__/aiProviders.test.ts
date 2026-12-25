@@ -32,4 +32,17 @@ describe('aiProviders', () => {
     expect(result.live).toBe(false);
     expect(result.models).toEqual(AI_PROVIDERS.groq.suggestedModels);
   });
+
+  it('test_fetchProviderModels_strips_models_prefix_for_gemini', async () => {
+    const mockFetch = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        data: [{ id: 'models/gemini-2.5-flash' }, { id: 'models/gemini-3.5-flash' }],
+      }),
+    });
+
+    const result = await fetchProviderModels('gemini', 'AIza-test', mockFetch as unknown as typeof fetch);
+    expect(result.live).toBe(true);
+    expect(result.models).toEqual(['gemini-2.5-flash', 'gemini-3.5-flash']);
+  });
 });
