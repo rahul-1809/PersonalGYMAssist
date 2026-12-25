@@ -196,7 +196,7 @@ export function TodayScreen({
                           : 'border border-stone-800 bg-stone-950 text-stone-500'
                     }`}
                   >
-                    {day.done ? <Check className="h-4 w-4" /> : day.label}
+                    {day.done ? <Check className="h-4 w-4" /> : null}
                   </div>
                   <span className={`text-[10px] ${day.isToday ? 'font-bold text-orange-400' : 'text-stone-500'}`}>
                     {day.label}
