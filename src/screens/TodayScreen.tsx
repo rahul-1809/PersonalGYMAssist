@@ -41,18 +41,18 @@ export function TodayScreen({
     <div className="space-y-4 pb-8">
       <header className="flex items-center justify-between">
         <div>
-          <h1 className="font-heading text-2xl font-bold uppercase tracking-wide text-slate-50">
+          <h1 className="font-heading text-2xl font-bold uppercase tracking-wide text-stone-50">
             {profile?.name ? `Hi, ${profile.name}` : 'Today'}
           </h1>
-          <p className="text-xs text-slate-400">{today}</p>
+          <p className="text-xs text-stone-400">{today}</p>
         </div>
 
         <button
           type="button"
           onClick={() => onNavigate('progress')}
-          className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-primary/50 bg-primary/15 px-3.5 py-1 text-xs font-bold text-primary-soft transition active:scale-95"
+          className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-orange-500/50 bg-orange-500/15 px-3.5 py-1 text-xs font-bold text-orange-400 transition active:scale-95"
         >
-          <Flame className="h-4 w-4 text-primary" />
+          <Flame className="h-4 w-4 text-orange-500" />
           <span className="font-stat text-sm">
             {streaks.workoutWeekStreak}w · {streaks.workoutsThisWeek}/{goalDays}
           </span>
@@ -61,11 +61,11 @@ export function TodayScreen({
 
       <section className="gym-card space-y-3">
         <div className="flex items-center justify-between">
-          <h2 className="font-heading text-lg font-bold uppercase tracking-wide text-slate-100">Planned Workout</h2>
+          <h2 className="font-heading text-lg font-bold uppercase tracking-wide text-stone-100">Planned Workout</h2>
           <button
             type="button"
             onClick={() => onNavigate('log', 'workout')}
-            className="inline-flex items-center gap-1 text-xs font-semibold text-primary-soft hover:text-primary"
+            className="inline-flex items-center gap-1 text-xs font-semibold text-orange-400 hover:text-orange-400"
           >
             Log workout <ArrowRight className="h-3.5 w-3.5" />
           </button>
@@ -73,12 +73,12 @@ export function TodayScreen({
 
         {plannedDay ? (
           <div className="space-y-2">
-            <p className="text-base font-semibold text-slate-100">{plannedDay.name}</p>
-            <ul className="space-y-1 text-sm text-slate-300">
+            <p className="text-base font-semibold text-stone-100">{plannedDay.name}</p>
+            <ul className="space-y-1 text-sm text-stone-300">
               {plannedDay.items.map((item) => (
                 <li key={item.id} className="flex justify-between">
                   <span>{exById.get(item.exerciseId)?.name ?? item.exerciseId}</span>
-                  <span className="text-xs text-slate-400">
+                  <span className="text-xs text-stone-400">
                     {item.sets} × {item.reps}
                   </span>
                 </li>
@@ -93,7 +93,7 @@ export function TodayScreen({
               <button
                 type="button"
                 onClick={() => onNavigate('profile')}
-                className="rounded-lg bg-primary px-4 py-2 text-xs font-bold text-stone-950"
+                className="rounded-lg bg-orange-500 px-4 py-2 text-xs font-bold text-stone-950"
               >
                 Set up Profile
               </button>
@@ -104,11 +104,11 @@ export function TodayScreen({
 
       <section className="gym-card space-y-3">
         <div className="flex items-center justify-between">
-          <h2 className="font-heading text-lg font-bold uppercase tracking-wide text-slate-100">Food Totals</h2>
+          <h2 className="font-heading text-lg font-bold uppercase tracking-wide text-stone-100">Food Totals</h2>
           <button
             type="button"
             onClick={() => onNavigate('log', 'food')}
-            className="inline-flex items-center gap-1 text-xs font-semibold text-accent"
+            className="inline-flex items-center gap-1 text-xs font-semibold text-sky-400"
           >
             Log food <ArrowRight className="h-3.5 w-3.5" />
           </button>
@@ -117,49 +117,49 @@ export function TodayScreen({
         <div className="space-y-3">
           <div>
             <div className="flex justify-between text-xs">
-              <span className="text-slate-300">Calories</span>
-              <span className="text-slate-200">
+              <span className="text-stone-300">Calories</span>
+              <span className="text-stone-200">
                 {totals.calories}
                 {calTarget > 0 ? ` / ${calTarget} kcal` : ' kcal'}
               </span>
             </div>
-            <div className="mt-1 h-2.5 overflow-hidden rounded-full bg-surface">
-              <div className="h-full rounded-full bg-primary transition-all duration-300" style={{ width: `${calPct}%` }} />
+            <div className="mt-1 h-2.5 overflow-hidden rounded-full bg-stone-950">
+              <div className="h-full rounded-full bg-orange-500 transition-all duration-300" style={{ width: `${calPct}%` }} />
             </div>
           </div>
 
           <div>
             <div className="flex justify-between text-xs">
-              <span className="text-slate-300">Protein</span>
-              <span className="text-accent-soft">
+              <span className="text-stone-300">Protein</span>
+              <span className="text-sky-300">
                 {totals.proteinGrams}g{proTarget > 0 ? ` / ${proTarget}g` : ''}
               </span>
             </div>
-            <div className="mt-1 h-2.5 overflow-hidden rounded-full bg-surface">
-              <div className="h-full rounded-full bg-accent transition-all duration-300" style={{ width: `${proPct}%` }} />
+            <div className="mt-1 h-2.5 overflow-hidden rounded-full bg-stone-950">
+              <div className="h-full rounded-full bg-sky-400 transition-all duration-300" style={{ width: `${proPct}%` }} />
             </div>
           </div>
         </div>
       </section>
 
       {warnings.length > 0 && (
-        <section className="space-y-2 rounded-2xl border border-slate-800 bg-slate-900 p-4">
+        <section className="space-y-2 rounded-2xl border border-stone-800 bg-stone-900 p-4">
           <div className="flex items-center justify-between">
-            <h2 className="text-sm font-semibold text-slate-200">Heads up</h2>
+            <h2 className="text-sm font-semibold text-stone-200">Heads up</h2>
             <button
               type="button"
               onClick={() => onNavigate('progress')}
-              className="text-xs font-semibold text-primary-soft"
+              className="text-xs font-semibold text-orange-400"
             >
               View all
             </button>
           </div>
           {warnings.slice(0, 2).map((w) => (
-            <div key={w.id} className="flex items-start gap-2 rounded-xl bg-slate-950 p-2.5 text-xs">
+            <div key={w.id} className="flex items-start gap-2 rounded-xl bg-stone-950 p-2.5 text-xs">
               <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-amber-400" />
               <div>
-                <p className="font-medium text-slate-100">{w.title}</p>
-                <p className="text-slate-400">{w.detail}</p>
+                <p className="font-medium text-stone-100">{w.title}</p>
+                <p className="text-stone-400">{w.detail}</p>
               </div>
             </div>
           ))}

@@ -97,40 +97,40 @@ export function ProgressScreen({
   return (
     <div className="space-y-4 pb-8">
       <header>
-        <h1 className="font-heading text-2xl font-bold uppercase tracking-wide text-slate-50">
+        <h1 className="font-heading text-2xl font-bold uppercase tracking-wide text-stone-50">
           Progress & Streaks
         </h1>
-        <p className="text-xs text-slate-300">Consistency beats perfection. Rest days keep your streak safe.</p>
+        <p className="text-xs text-stone-300">Consistency beats perfection. Rest days keep your streak safe.</p>
       </header>
 
       <section className="grid grid-cols-2 gap-3">
-        <div className="rounded-2xl border border-primary/40 bg-primary/15 p-4 shadow-md">
-          <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-primary-soft">
-            <Flame className="h-4 w-4 text-primary" />
+        <div className="rounded-2xl border border-orange-500/40 bg-orange-500/15 p-4 shadow-md">
+          <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-orange-400">
+            <Flame className="h-4 w-4 text-orange-500" />
             Workout streak
           </div>
-          <p className="font-stat mt-1 text-3xl font-bold text-slate-50">
-            {streaks.workoutWeekStreak} <span className="text-sm font-medium text-slate-200">weeks</span>
+          <p className="font-stat mt-1 text-3xl font-bold text-stone-50">
+            {streaks.workoutWeekStreak} <span className="text-sm font-medium text-stone-200">weeks</span>
           </p>
-          <p className="mt-0.5 text-[11px] text-slate-200">
+          <p className="mt-0.5 text-[11px] text-stone-200">
             {streaks.workoutsThisWeek}/{goalDays} this week · Best: {streaks.bestWorkoutWeekStreak}w
           </p>
         </div>
 
-        <div className="rounded-2xl border border-accent/40 bg-accent/15 p-4 shadow-md">
-          <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-accent">
-            <Flame className="h-4 w-4 text-accent" />
+        <div className="rounded-2xl border border-sky-400/40 bg-sky-500/15 p-4 shadow-md">
+          <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-sky-400">
+            <Flame className="h-4 w-4 text-sky-400" />
             Food log streak
           </div>
-          <p className="font-stat mt-1 text-3xl font-bold text-slate-50">
-            {streaks.foodDayStreak} <span className="text-sm font-medium text-slate-200">days</span>
+          <p className="font-stat mt-1 text-3xl font-bold text-stone-50">
+            {streaks.foodDayStreak} <span className="text-sm font-medium text-stone-200">days</span>
           </p>
-          <p className="mt-0.5 text-[11px] text-slate-200">Best: {streaks.bestFoodDayStreak} days</p>
+          <p className="mt-0.5 text-[11px] text-stone-200">Best: {streaks.bestFoodDayStreak} days</p>
         </div>
       </section>
 
-      <section className="space-y-3 rounded-2xl border border-slate-800 bg-slate-900 p-4">
-        <h2 className="text-sm font-semibold text-slate-200">Body Weight ({unit})</h2>
+      <section className="space-y-3 rounded-2xl border border-stone-800 bg-stone-900 p-4">
+        <h2 className="text-sm font-semibold text-stone-200">Body Weight ({unit})</h2>
         <form onSubmit={handleLogWeight} className="flex gap-2">
           <input
             type="number"
@@ -138,11 +138,11 @@ export function ProgressScreen({
             value={weightInput}
             onChange={(e) => setWeightInput(e.target.value)}
             placeholder={`Log today's weight (${unit})`}
-            className="flex-1 rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100"
+            className="flex-1 rounded-lg border border-stone-700 bg-stone-950 px-3 py-2 text-sm text-stone-100"
           />
           <button
             type="submit"
-            className="inline-flex min-h-[44px] items-center gap-1 rounded-lg bg-primary px-3.5 py-2 text-xs font-bold text-stone-950"
+            className="inline-flex min-h-[44px] items-center gap-1 rounded-lg bg-orange-500 px-3.5 py-2 text-xs font-bold text-stone-950"
           >
             <Plus className="h-4 w-4" />
             Save
@@ -150,16 +150,16 @@ export function ProgressScreen({
         </form>
 
         {weightChartData.length === 0 ? (
-          <p className="text-xs text-slate-500">Log your body weight to see your 7-day average trend.</p>
+          <p className="text-xs text-stone-500">Log your body weight to see your 7-day average trend.</p>
         ) : (
           <div className="h-44 w-full">
             <ResponsiveContainer width="100%" height="100%">
               <LineChart data={weightChartData}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />
-                <XAxis dataKey="date" tick={{ fill: '#94a3b8', fontSize: 11 }} />
-                <YAxis domain={['auto', 'auto']} tick={{ fill: '#94a3b8', fontSize: 11 }} />
-                <Tooltip contentStyle={{ backgroundColor: '#0f172a', borderColor: '#334155' }} />
-                <Line type="monotone" dataKey="weight" stroke="#64748b" dot={{ r: 3 }} name="Weight" />
+                <CartesianGrid strokeDasharray="3 3" stroke="#292524" />
+                <XAxis dataKey="date" tick={{ fill: '#a8a29e', fontSize: 11 }} />
+                <YAxis domain={['auto', 'auto']} tick={{ fill: '#a8a29e', fontSize: 11 }} />
+                <Tooltip contentStyle={{ backgroundColor: '#1c1917', borderColor: '#44403c' }} />
+                <Line type="monotone" dataKey="weight" stroke="#78716c" dot={{ r: 3 }} name="Weight" />
                 <Line type="monotone" dataKey="avg" stroke="#F97316" strokeWidth={2} dot={false} name="7d avg" />
               </LineChart>
             </ResponsiveContainer>
@@ -167,13 +167,13 @@ export function ProgressScreen({
         )}
       </section>
 
-      <section className="space-y-3 rounded-2xl border border-slate-800 bg-slate-900 p-4">
+      <section className="space-y-3 rounded-2xl border border-stone-800 bg-stone-900 p-4">
         <div className="flex items-center justify-between gap-2">
-          <h2 className="text-sm font-semibold text-slate-200">Lift Trend</h2>
+          <h2 className="text-sm font-semibold text-stone-200">Lift Trend</h2>
           <select
             value={selectedExId}
             onChange={(e) => setSelectedExId(e.target.value)}
-            className="max-w-[190px] rounded-lg border border-slate-700 bg-slate-950 px-2 py-1 text-xs text-slate-100"
+            className="max-w-[190px] rounded-lg border border-stone-700 bg-stone-950 px-2 py-1 text-xs text-stone-100"
           >
             {exercises.map((ex) => (
               <option key={ex.id} value={ex.id}>
@@ -184,15 +184,15 @@ export function ProgressScreen({
         </div>
 
         {liftData.length === 0 ? (
-          <p className="text-xs text-slate-500">No working sets logged for this exercise yet.</p>
+          <p className="text-xs text-stone-500">No working sets logged for this exercise yet.</p>
         ) : (
           <div className="h-44 w-full">
             <ResponsiveContainer width="100%" height="100%">
               <LineChart data={liftData}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />
-                <XAxis dataKey="date" tick={{ fill: '#94a3b8', fontSize: 11 }} />
-                <YAxis domain={['auto', 'auto']} tick={{ fill: '#94a3b8', fontSize: 11 }} />
-                <Tooltip contentStyle={{ backgroundColor: '#0f172a', borderColor: '#334155' }} />
+                <CartesianGrid strokeDasharray="3 3" stroke="#292524" />
+                <XAxis dataKey="date" tick={{ fill: '#a8a29e', fontSize: 11 }} />
+                <YAxis domain={['auto', 'auto']} tick={{ fill: '#a8a29e', fontSize: 11 }} />
+                <Tooltip contentStyle={{ backgroundColor: '#1c1917', borderColor: '#44403c' }} />
                 <Line type="monotone" dataKey="weight" stroke="#38bdf8" strokeWidth={2} name={`Best (${unit})`} />
               </LineChart>
             </ResponsiveContainer>
@@ -200,23 +200,23 @@ export function ProgressScreen({
         )}
       </section>
 
-      <section className="space-y-3 rounded-2xl border border-slate-800 bg-slate-900 p-4">
-        <h2 className="text-sm font-semibold text-slate-200">Calories & Protein (Last 7 Logged Days)</h2>
+      <section className="space-y-3 rounded-2xl border border-stone-800 bg-stone-900 p-4">
+        <h2 className="text-sm font-semibold text-stone-200">Calories & Protein (Last 7 Logged Days)</h2>
         {foodChartData.length === 0 ? (
-          <p className="text-xs text-slate-500">Log meals to view your nutrition trend.</p>
+          <p className="text-xs text-stone-500">Log meals to view your nutrition trend.</p>
         ) : (
           <div className="space-y-4">
             <div>
-              <p className="mb-1 text-xs text-slate-400">
+              <p className="mb-1 text-xs text-stone-400">
                 Calories (kcal){profile?.calorieTarget ? ` · target ${profile.calorieTarget}` : ''}
               </p>
               <div className="h-36 w-full">
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={foodChartData}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />
-                    <XAxis dataKey="date" tick={{ fill: '#94a3b8', fontSize: 11 }} />
-                    <YAxis tick={{ fill: '#94a3b8', fontSize: 11 }} />
-                    <Tooltip contentStyle={{ backgroundColor: '#0f172a', borderColor: '#334155' }} />
+                    <CartesianGrid strokeDasharray="3 3" stroke="#292524" />
+                    <XAxis dataKey="date" tick={{ fill: '#a8a29e', fontSize: 11 }} />
+                    <YAxis tick={{ fill: '#a8a29e', fontSize: 11 }} />
+                    <Tooltip contentStyle={{ backgroundColor: '#1c1917', borderColor: '#44403c' }} />
                     {profile?.calorieTarget ? (
                       <ReferenceLine y={profile.calorieTarget} stroke="#f59e0b" strokeDasharray="4 4" />
                     ) : null}
@@ -226,16 +226,16 @@ export function ProgressScreen({
               </div>
             </div>
             <div>
-              <p className="mb-1 text-xs text-slate-400">
+              <p className="mb-1 text-xs text-stone-400">
                 Protein (g){profile?.proteinTarget ? ` · target ${profile.proteinTarget}g` : ''}
               </p>
               <div className="h-36 w-full">
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={foodChartData}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />
-                    <XAxis dataKey="date" tick={{ fill: '#94a3b8', fontSize: 11 }} />
-                    <YAxis tick={{ fill: '#94a3b8', fontSize: 11 }} />
-                    <Tooltip contentStyle={{ backgroundColor: '#0f172a', borderColor: '#334155' }} />
+                    <CartesianGrid strokeDasharray="3 3" stroke="#292524" />
+                    <XAxis dataKey="date" tick={{ fill: '#a8a29e', fontSize: 11 }} />
+                    <YAxis tick={{ fill: '#a8a29e', fontSize: 11 }} />
+                    <Tooltip contentStyle={{ backgroundColor: '#1c1917', borderColor: '#44403c' }} />
                     {profile?.proteinTarget ? (
                       <ReferenceLine y={profile.proteinTarget} stroke="#f59e0b" strokeDasharray="4 4" />
                     ) : null}
@@ -248,17 +248,17 @@ export function ProgressScreen({
         )}
       </section>
 
-      <section className="space-y-2 rounded-2xl border border-slate-800 bg-slate-900 p-4">
-        <h2 className="text-sm font-semibold text-slate-200">Feedback Warnings</h2>
+      <section className="space-y-2 rounded-2xl border border-stone-800 bg-stone-900 p-4">
+        <h2 className="text-sm font-semibold text-stone-200">Feedback Warnings</h2>
         {warnings.length === 0 ? (
-          <p className="text-xs text-accent-soft">No issues flagged right now. Keep going!</p>
+          <p className="text-xs text-sky-300">No issues flagged right now. Keep going!</p>
         ) : (
           warnings.map((w) => (
-            <div key={w.id} className="flex items-start gap-2 rounded-xl bg-slate-950 p-3 text-xs">
+            <div key={w.id} className="flex items-start gap-2 rounded-xl bg-stone-950 p-3 text-xs">
               <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-amber-400" />
               <div>
-                <p className="font-medium text-slate-100">{w.title}</p>
-                <p className="text-slate-400">{w.detail}</p>
+                <p className="font-medium text-stone-100">{w.title}</p>
+                <p className="text-stone-400">{w.detail}</p>
               </div>
             </div>
           ))
