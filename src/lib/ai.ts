@@ -30,6 +30,44 @@ export interface AiContextInput {
 }
 
 const MAX_HISTORY_MESSAGES = 12;
+const REQUEST_TIMEOUT_MS = 30000;
+
+async function readErrorDetail(res: Response): Promise<string> {
+  try {
+    const raw = await res.text();
+    if (!raw) return '';
+    try {
+      const parsed = JSON.parse(raw) as { error?: { message?: string } | string; message?: string };
+      if (typeof parsed.error === 'string') return parsed.error;
+      if (parsed.error && typeof parsed.error.message === 'string') return parsed.error.message;
+      if (typeof parsed.message === 'string') return parsed.message;
+    } catch {
+      return raw.slice(0, 200);
+    }
+  } catch {
+    return '';
+  }
+  return '';
+}
+
+async function fetchWithTimeout(
+  fetchImpl: typeof fetch,
+  url: string,
+  init: RequestInit,
+): Promise<Response> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+  try {
+    return await fetchImpl(url, { ...init, signal: controller.signal });
+  } catch (err) {
+    if (err instanceof Error && err.name === 'AbortError') {
+      throw new Error('Request timed out after 30s. Check your internet connection, provider, and model.');
+    }
+    throw err;
+  } finally {
+    clearTimeout(timer);
+  }
+}
 
 export const AI_SYSTEM_PROMPT =
   'You are a practical personal gym and nutrition assistant. Use the user profile and recent log summaries provided. Keep answers concise, clear, and actionable. Always treat your answers as suggestions, not medical advice. Recommend seeing a doctor for serious medical conditions, chest pain, fainting, or unusual breathlessness.';
@@ -111,6 +149,52 @@ export async function askAi(
   const recentHistory = history.slice(-MAX_HISTORY_MESSAGES);
   const userContent = `My data:\n${context}\n\nQuestion: ${question}`;
 
+  // Google Gemini native REST API (most reliable directly from browsers / Safari)
+  if (config.provider === 'gemini') {
+    const model = config.model.trim() || 'gemini-2.5-flash';
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
+      model,
+    )}:generateContent?key=${encodeURIComponent(config.apiKey.trim())}`;
+
+    const contents = [
+      ...recentHistory.map((m) => ({
+        role: m.role === 'assistant' ? 'model' : 'user',
+        parts: [{ text: m.text }],
+      })),
+      { role: 'user', parts: [{ text: userContent }] },
+    ];
+
+    const res = await fetchWithTimeout(fetchImpl, url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        systemInstruction: { parts: [{ text: AI_SYSTEM_PROMPT }] },
+        contents,
+      }),
+    });
+
+    if (!res.ok) {
+      const detail = await readErrorDetail(res);
+      throw new Error(
+        detail
+          ? `Gemini error (${res.status}): ${detail}`
+          : `Gemini request failed (${res.status}). Check your model and API key.`,
+      );
+    }
+
+    const data = (await res.json()) as {
+      candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
+    };
+    const reply = data.candidates?.[0]?.content?.parts
+      ?.map((p) => p.text ?? '')
+      .join('')
+      .trim();
+    if (!reply) {
+      throw new Error('The AI response was empty. Please try again.');
+    }
+    return reply;
+  }
+
   if (config.provider === 'claude') {
     const endpoint = config.endpoint.trim() || 'https://api.anthropic.com/v1/messages';
     const model = config.model.trim() || 'claude-3-5-haiku-latest';
@@ -119,7 +203,7 @@ export async function askAi(
       { role: 'user' as const, content: userContent },
     ];
 
-    const res = await fetchImpl(endpoint, {
+    const res = await fetchWithTimeout(fetchImpl, endpoint, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -136,7 +220,12 @@ export async function askAi(
     });
 
     if (!res.ok) {
-      throw new Error(`AI request failed (${res.status}). Check your endpoint, model, and API key.`);
+      const detail = await readErrorDetail(res);
+      throw new Error(
+        detail
+          ? `AI error (${res.status}): ${detail}`
+          : `AI request failed (${res.status}). Check your endpoint, model, and API key.`,
+      );
     }
 
     const data = (await res.json()) as {
@@ -157,7 +246,7 @@ export async function askAi(
     { role: 'user', content: userContent },
   ];
 
-  const res = await fetchImpl(endpoint, {
+  const res = await fetchWithTimeout(fetchImpl, endpoint, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
@@ -170,7 +259,12 @@ export async function askAi(
   });
 
   if (!res.ok) {
-    throw new Error(`AI request failed (${res.status}). Check your endpoint, model, and API key.`);
+    const detail = await readErrorDetail(res);
+    throw new Error(
+      detail
+        ? `AI error (${res.status}): ${detail}`
+        : `AI request failed (${res.status}). Check your endpoint, model, and API key.`,
+    );
   }
 
   const data = (await res.json()) as {

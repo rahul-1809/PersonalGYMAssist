@@ -135,4 +135,46 @@ describe('AI context and adapter', () => {
     expect(body.messages[1].content).toBe('msg-2');
     expect(body.messages[13].content).toContain('Follow up?');
   });
+
+  it('test_askAi_gemini_uses_native_generateContent_endpoint', async () => {
+    const mockFetch = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        candidates: [{ content: { parts: [{ text: 'Hey! Ready to train?' }] } }],
+      }),
+    });
+
+    const reply = await askAi(
+      {
+        provider: 'gemini',
+        endpoint: '',
+        model: 'gemini-2.5-flash',
+        apiKey: 'AIza-test',
+      },
+      'Goal: muscle gain',
+      'Hi',
+      mockFetch as unknown as typeof fetch,
+    );
+
+    expect(reply).toBe('Hey! Ready to train?');
+    const [url] = mockFetch.mock.calls[0];
+    expect(String(url)).toContain('generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent');
+  });
+
+  it('test_askAi_surfaces_provider_error_message', async () => {
+    const mockFetch = vi.fn().mockResolvedValue({
+      ok: false,
+      status: 400,
+      text: async () => JSON.stringify({ error: { message: 'API key not valid.' } }),
+    });
+
+    await expect(
+      askAi(
+        { provider: 'gemini', endpoint: '', model: 'gemini-2.5-flash', apiKey: 'bad' },
+        'ctx',
+        'Hi',
+        mockFetch as unknown as typeof fetch,
+      ),
+    ).rejects.toThrow(/API key not valid/i);
+  });
 });
