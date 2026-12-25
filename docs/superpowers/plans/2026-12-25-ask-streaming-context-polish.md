@@ -57,14 +57,14 @@ src/
 - Create: `src/components/AiMessageText.tsx`
 - Test: `src/components/__tests__/AiMessageText.test.tsx`
 
-- [ ] **Step 1: Write failing tests**
+- [x] **Step 1: Write failing tests**
   - Renders `-` / `*` bullet lines as `<ul><li>` elements.
   - Renders `**bold**` spans as `<strong>` elements.
   - Renders literal `<script>` tags safely as text (no injected HTML).
-- [ ] **Step 2: Run test to verify failure**
-- [ ] **Step 3: Implement `AiMessageText({ text }: { text: string })`**
-- [ ] **Step 4: Run test to verify pass**
-- [ ] **Step 5: Commit**
+- [x] **Step 2: Run test to verify failure**
+- [x] **Step 3: Implement `AiMessageText({ text }: { text: string })`**
+- [x] **Step 4: Run test to verify pass**
+- [x] **Step 5: Commit**
 
 ---
 
@@ -75,15 +75,15 @@ src/
 - Modify: `src/App.tsx` (pass `savedMeals` and `streaks` to `AskScreen`)
 - Test: `src/lib/__tests__/ai.test.ts`
 
-- [ ] **Step 1: Write failing tests**
+- [x] **Step 1: Write failing tests**
   - `test_buildAiContext_includes_routine_equipment_saved_meals_streaks_and_14d_food`
   - `test_askAiStream_streams_openai_sse_chunks_in_order`
   - `test_askAiStream_streams_gemini_sse_chunks`
   - `test_askAiStream_falls_back_to_json_when_response_has_no_stream_body`
-- [ ] **Step 2: Run test to verify failure**
-- [ ] **Step 3: Implement updated `AI_SYSTEM_PROMPT`, expanded 14-day `buildAiContext()`, and `askAiStream()` in `src/lib/ai.ts`**
-- [ ] **Step 4: Run test to verify pass**
-- [ ] **Step 5: Commit**
+- [x] **Step 2: Run test to verify failure**
+- [x] **Step 3: Implement updated `AI_SYSTEM_PROMPT`, expanded 14-day `buildAiContext()`, and `askAiStream()` in `src/lib/ai.ts`**
+- [x] **Step 4: Run test to verify pass**
+- [x] **Step 5: Commit**
 
 ---
 
@@ -94,12 +94,12 @@ src/
 - Modify: `src/screens/TodayScreen.tsx` (remove em/en dashes from `DAILY_QUOTES`)
 - Test: `src/screens/__tests__/AskScreen.test.tsx`
 
-- [ ] **Step 1: Write failing tests**
+- [x] **Step 1: Write failing tests**
   - `test_settings_changes_require_save_button`
   - `test_ask_screen_renders_formatted_bullet_points`
-- [ ] **Step 2: Run test to verify failure**
-- [ ] **Step 3: Implement updated `AskScreen.tsx` and dash-free `DAILY_QUOTES` in `TodayScreen.tsx`**
-- [ ] **Step 4: Run full suite + production build**
+- [x] **Step 2: Run test to verify failure**
+- [x] **Step 3: Implement updated `AskScreen.tsx` and dash-free `DAILY_QUOTES` in `TodayScreen.tsx`**
+- [x] **Step 4: Run full suite + production build**
   - Run: `npm test && npm run build`
   - Expected: All tests PASS and `tsc --noEmit && vite build` succeeds cleanly.
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**

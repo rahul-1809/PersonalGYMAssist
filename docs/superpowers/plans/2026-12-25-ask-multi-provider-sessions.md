@@ -63,15 +63,15 @@ src/
   - `ChatSession = { id: string; title: string; provider: AiProviderId; model: string; messages: ChatMessage[]; createdAt: string; updatedAt: string }`
   - `db.chatSessions: Table<ChatSession, string>`
 
-- [ ] **Step 1: Write failing tests in `src/db/__tests__/database.test.ts`**
+- [x] **Step 1: Write failing tests in `src/db/__tests__/database.test.ts`**
   - `test_chat_sessions_persist_and_roundtrip_backup`: adds a `ChatSession`, exports, clears, imports, verifies session & messages match.
   - `test_importBackup_accepts_legacy_v1_without_chatSessions`: imports a v1 payload with no `chatSessions` array and asserts it succeeds without throwing.
-- [ ] **Step 2: Run test to verify failure**
+- [x] **Step 2: Run test to verify failure**
   - Run: `npx vitest run src/db/__tests__/database.test.ts`
-- [ ] **Step 3: Implement types in `src/types.ts`, bump Dexie to `version(2)` in `src/db/database.ts`, and update `src/db/backup.ts`**
-- [ ] **Step 4: Run test to verify pass**
+- [x] **Step 3: Implement types in `src/types.ts`, bump Dexie to `version(2)` in `src/db/database.ts`, and update `src/db/backup.ts`**
+- [x] **Step 4: Run test to verify pass**
   - Run: `npx vitest run src/db/__tests__/database.test.ts`
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
   - `git commit -m "feat(db): add chatSessions table and v1-compatible backup support"`
 
 ---
@@ -87,20 +87,20 @@ src/
   - `AI_PROVIDERS: Record<AiProviderId, AiProviderMeta>` (`id`, `label`, `chatEndpoint`, `modelsEndpoint?`, `defaultModel`, `suggestedModels`, `keyPlaceholder`, `format: 'openai' | 'anthropic'`)
   - `fetchProviderModels(providerId: AiProviderId, apiKey: string, fetchImpl?: typeof fetch): Promise<string[]>`
 
-- [ ] **Step 1: Write failing tests in `src/lib/__tests__/aiProviders.test.ts`**
+- [x] **Step 1: Write failing tests in `src/lib/__tests__/aiProviders.test.ts`**
   - `test_providers_include_gemini_openai_claude_groq_custom`: verifies all 5 providers exist with non-empty `suggestedModels` and `defaultModel`.
   - `test_fetchProviderModels_parses_openai_style_response`: mocks `{ data: [{ id: 'gpt-4o-mini' }, { id: 'gpt-4o' }] }`.
   - `test_fetchProviderModels_falls_back_to_curated_list_on_error`: mocks network failure and asserts it returns `AI_PROVIDERS[id].suggestedModels` (or throws? Return `{ models, live: boolean }` so UI shows a calm fallback note).
-- [ ] **Step 2: Run test to verify failure**
-- [ ] **Step 3: Implement `src/lib/aiProviders.ts`**
+- [x] **Step 2: Run test to verify failure**
+- [x] **Step 3: Implement `src/lib/aiProviders.ts`**
   - Providers:
     - **Gemini:** `https://generativelanguage.googleapis.com/v1beta/openai/chat/completions`, models `gemini-2.5-flash`, `gemini-2.5-pro`, `gemini-2.0-flash`.
     - **OpenAI (ChatGPT):** `https://api.openai.com/v1/chat/completions`, models `gpt-4o-mini`, `gpt-4o`, `gpt-4.1-mini`.
     - **Claude (Anthropic):** `https://api.anthropic.com/v1/messages`, `format: 'anthropic'`, models `claude-3-5-sonnet-latest`, `claude-3-5-haiku-latest`, `claude-sonnet-4-20250514`.
     - **Groq:** `https://api.groq.com/openai/v1/chat/completions`, models `llama-3.3-70b-versatile`, `llama-3.1-8b-instant`, `mixtral-8x7b-32768`.
     - **Custom:** OpenAI-compatible user-provided endpoint & model.
-- [ ] **Step 4: Run test to verify pass**
-- [ ] **Step 5: Commit**
+- [x] **Step 4: Run test to verify pass**
+- [x] **Step 5: Commit**
   - `git commit -m "feat(ai): add multi-provider registry and live model fetcher"`
 
 ---
@@ -116,14 +116,14 @@ src/
   - `askAi(config: AiConfig, context: string, question: string, fetchImpl?: typeof fetch, history?: ChatMessage[]): Promise<string>`
   - `AiConfig` supports optional `provider?: AiProviderId` (defaults to `'openai'` for backward compatibility).
 
-- [ ] **Step 1: Write failing tests in `src/lib/__tests__/ai.test.ts`**
+- [x] **Step 1: Write failing tests in `src/lib/__tests__/ai.test.ts`**
   - `test_askAi_claude_uses_anthropic_headers_and_parses_content_array`
   - `test_askAi_includes_sliding_window_history_before_new_question` (passes 14 messages, verifies at most 12 history turns + system + new user turn are sent)
   - Existing 3 tests continue to pass unchanged.
-- [ ] **Step 2: Run test to verify failure**
-- [ ] **Step 3: Implement Anthropic branch + sliding-window history (max 12 prior turns) in `src/lib/ai.ts`**
-- [ ] **Step 4: Run test to verify pass**
-- [ ] **Step 5: Commit**
+- [x] **Step 2: Run test to verify failure**
+- [x] **Step 3: Implement Anthropic branch + sliding-window history (max 12 prior turns) in `src/lib/ai.ts`**
+- [x] **Step 4: Run test to verify pass**
+- [x] **Step 5: Commit**
   - `git commit -m "feat(ai): support Claude Anthropic API and multi-turn conversation history"`
 
 ---
@@ -143,15 +143,15 @@ src/
   - Persistent save to `db.chatSessions` after every successful assistant reply; failed requests keep the question in the input box and do **not** create an orphaned message.
   - Responsive layout: single-column with collapsible Settings/Sessions on mobile, crisp 2-column split (`lg:grid-cols-12`) on desktop (Sessions + Feedback on left, Chat thread on right).
 
-- [ ] **Step 1: Write failing tests in `src/screens/__tests__/AskScreen.test.tsx`**
+- [x] **Step 1: Write failing tests in `src/screens/__tests__/AskScreen.test.tsx`**
   - `test_switching_provider_preserves_each_providers_api_key`
   - `test_creating_and_switching_chat_sessions_persists_in_indexeddb`
   - `test_deleting_active_session_falls_back_gracefully`
   - Existing safety banner & error-preservation tests pass.
-- [ ] **Step 2: Run test to verify failure**
-- [ ] **Step 3: Implement updated `src/screens/AskScreen.tsx`**
-- [ ] **Step 4: Run full suite + production build**
+- [x] **Step 2: Run test to verify failure**
+- [x] **Step 3: Implement updated `src/screens/AskScreen.tsx`**
+- [x] **Step 4: Run full suite + production build**
   - Run: `npm test && npm run build`
   - Expected: All tests PASS and `tsc --noEmit && vite build` succeeds cleanly.
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
   - `git commit -m "feat(ask): add multi-provider selector, model picker, and session-based chat UI"`
