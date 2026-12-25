@@ -221,7 +221,7 @@ export function RoutineScreen({
           No routine yet. Tap &ldquo;Suggest&rdquo; for an evidence-based plan or add your own days.
         </p>
       ) : (
-        <div className="space-y-3">
+        <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
           {routine.map((day) => (
             <div key={day.id} className="space-y-2 rounded-2xl border border-stone-800 bg-stone-900 p-3.5">
               <div className="flex items-center gap-2">

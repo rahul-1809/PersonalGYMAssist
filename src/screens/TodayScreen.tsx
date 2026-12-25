@@ -1,14 +1,27 @@
-import { Flame, ArrowRight, AlertCircle } from 'lucide-react';
-import { getTodayISO } from '../lib/dates';
+import { Flame, ArrowRight, AlertCircle, Dumbbell, Sparkles, Check } from 'lucide-react';
+import { addDaysISO, getMondayOfWeekISO, getTodayISO } from '../lib/dates';
 import { calculateDailyTotals } from '../lib/food';
 import { EmptyState } from '../components/EmptyState';
 import type { ScreenId } from '../components/BottomNav';
 import type { LogTab } from './LogScreen';
-import type { Exercise, FeedbackWarning, FoodEntry, Profile, StreakStats } from '../types';
+import type { Exercise, FeedbackWarning, FoodEntry, Profile, StreakStats, WorkoutSet } from '../types';
+
+const DAILY_QUOTES = [
+  'Show up on the days you do not feel like it—those are the days that build the habit.',
+  'Small weight jumps add up faster than chasing a new max every week.',
+  'Leave 1–3 clean reps in the tank and let consistency do the heavy lifting.',
+  'You do not need a perfect workout. You just need to keep the chain unbroken.',
+  'Track your numbers, beat last session by one rep, and call it a win.',
+  'Muscles grow while you recover—hit your protein and respect rest days.',
+  'One good session today makes tomorrow easier to start.',
+];
+
+const WEEK_LABELS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
 
 interface TodayScreenProps {
   profile: Profile | null;
   exercises: Exercise[];
+  workoutSets: WorkoutSet[];
   foodEntries: FoodEntry[];
   warnings: FeedbackWarning[];
   streaks: StreakStats;
@@ -18,6 +31,7 @@ interface TodayScreenProps {
 export function TodayScreen({
   profile,
   exercises,
+  workoutSets,
   foodEntries,
   warnings,
   streaks,
@@ -32,147 +46,251 @@ export function TodayScreen({
   const proTarget = profile?.proteinTarget ?? 0;
   const calPct = calTarget > 0 ? Math.min(100, Math.round((totals.calories / calTarget) * 100)) : 0;
   const proPct = proTarget > 0 ? Math.min(100, Math.round((totals.proteinGrams / proTarget) * 100)) : 0;
+  const calLeft = calTarget > 0 ? Math.max(0, calTarget - totals.calories) : 0;
+  const proLeft = proTarget > 0 ? Math.max(0, Math.round((proTarget - totals.proteinGrams) * 10) / 10) : 0;
 
   const routineDays = profile?.routine ?? [];
   const dayOfWeekIdx = new Date().getDay();
   const plannedDay = routineDays.length > 0 ? routineDays[dayOfWeekIdx % routineDays.length] : null;
-  const goalDays = profile?.daysPerWeek ?? 3;
+  const goalDays = Math.max(1, profile?.daysPerWeek ?? 3);
+  const workoutsLeft = Math.max(0, goalDays - streaks.workoutsThisWeek);
+
+  // Weekly consistency dots (Mon - Sun)
+  const monday = getMondayOfWeekISO(today);
+  const activeDates = new Set(workoutSets.map((s) => s.date));
+  const weekDays = WEEK_LABELS.map((label, idx) => {
+    const date = addDaysISO(monday, idx);
+    return { label, date, done: activeDates.has(date), isToday: date === today };
+  });
+
+  // Deterministic daily quote based on calendar day
+  const daySeed = Number(today.replace(/-/g, '')) || 0;
+  const quote = DAILY_QUOTES[daySeed % DAILY_QUOTES.length];
+
+  const nudge =
+    workoutsLeft === 0
+      ? `Weekly goal hit (${streaks.workoutsThisWeek}/${goalDays})! Enjoy your recovery or go for a bonus session.`
+      : workoutsLeft === 1
+        ? `Just 1 more workout this week to lock in your ${goalDays}-day goal.`
+        : `${workoutsLeft} workouts left this week to keep your streak climbing.`;
+
+  const totalSetsPlanned = plannedDay ? plannedDay.items.reduce((s, i) => s + i.sets, 0) : 0;
 
   return (
-    <div className="space-y-4 pb-8">
-      <header className="flex items-center justify-between">
+    <div className="space-y-4 pb-4 md:space-y-5">
+      <header className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="font-heading text-2xl font-bold uppercase tracking-wide text-stone-50">
+          <h1 className="font-heading text-3xl font-bold uppercase tracking-wide text-stone-50">
             {profile?.name ? `Hi, ${profile.name}` : 'Today'}
           </h1>
-          <p className="text-xs text-stone-400">{today}</p>
+          <p className="text-xs text-stone-400">{today} · Ready to make progress</p>
         </div>
 
         <button
           type="button"
           onClick={() => onNavigate('progress')}
-          className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-orange-500/50 bg-orange-500/15 px-3.5 py-1 text-xs font-bold text-orange-400 transition active:scale-95"
+          className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-orange-500/50 bg-orange-500/15 px-4 py-1 text-xs font-bold text-orange-400 transition hover:bg-orange-500/20 active:scale-95"
         >
           <Flame className="h-4 w-4 text-orange-500" />
           <span className="font-stat text-sm">
-            {streaks.workoutWeekStreak}w · {streaks.workoutsThisWeek}/{goalDays}
+            {streaks.workoutWeekStreak}w streak · {streaks.workoutsThisWeek}/{goalDays}
           </span>
         </button>
       </header>
 
-      <section className="gym-card space-y-3">
-        <div className="flex items-center justify-between">
-          <h2 className="font-heading text-lg font-bold uppercase tracking-wide text-stone-100">Planned Workout</h2>
-          <div className="flex items-center gap-3">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12 lg:gap-5">
+        {/* Left / Primary column: Hero Workout Card */}
+        <section className="gym-card flex flex-col justify-between space-y-4 lg:col-span-7">
+          <div className="flex items-center justify-between">
+            <h2 className="font-heading text-lg font-bold uppercase tracking-wide text-stone-100">
+              Planned Workout
+            </h2>
             <button
               type="button"
               onClick={() => onNavigate('log', 'routine')}
               className="text-xs font-semibold text-sky-400 hover:text-sky-300"
             >
-              Routine
-            </button>
-            <button
-              type="button"
-              onClick={() => onNavigate('log', 'workout')}
-              className="inline-flex items-center gap-1 text-xs font-semibold text-orange-400 hover:text-orange-400"
-            >
-              Log workout <ArrowRight className="h-3.5 w-3.5" />
+              Edit routine
             </button>
           </div>
-        </div>
 
-        {plannedDay ? (
-          <div className="space-y-2">
-            <p className="text-base font-semibold text-stone-100">{plannedDay.name}</p>
-            <ul className="space-y-1 text-sm text-stone-300">
-              {plannedDay.items.map((item) => (
-                <li key={item.id} className="flex justify-between">
-                  <span>{exById.get(item.exerciseId)?.name ?? item.exerciseId}</span>
-                  <span className="text-xs text-stone-400">
-                    {item.sets} × {item.reps}
+          {plannedDay ? (
+            <>
+              <div>
+                <div className="flex items-baseline justify-between gap-2">
+                  <p className="font-heading text-2xl font-bold uppercase text-stone-50">
+                    {plannedDay.name}
+                  </p>
+                  <span className="text-xs font-medium text-stone-400">
+                    {plannedDay.items.length} exercises · {totalSetsPlanned} sets
                   </span>
-                </li>
-              ))}
-            </ul>
-          </div>
-        ) : (
-          <EmptyState
-            title="No routine set up yet"
-            description="Fill out your profile to build your own routine or accept a suggested one."
-            action={
+                </div>
+                <ul className="mt-3 divide-y divide-stone-800/80 text-sm text-stone-200">
+                  {plannedDay.items.map((item) => (
+                    <li key={item.id} className="flex items-center justify-between py-2">
+                      <span className="font-medium">
+                        {exById.get(item.exerciseId)?.name ?? item.exerciseId}
+                      </span>
+                      <span className="rounded-md bg-stone-950 px-2 py-0.5 text-xs font-semibold text-stone-300">
+                        {item.sets} × {item.reps}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+
               <button
                 type="button"
-                onClick={() => onNavigate('profile')}
-                className="rounded-lg bg-orange-500 px-4 py-2 text-xs font-bold text-stone-950"
+                onClick={() => onNavigate('log', 'workout')}
+                className="flex min-h-[46px] w-full items-center justify-center gap-2 rounded-xl bg-orange-500 px-4 py-3 text-sm font-bold text-stone-950 transition hover:bg-orange-400 active:scale-[0.99]"
               >
-                Set up Profile
+                <Dumbbell className="h-4 w-4" />
+                Start / Log Workout
+                <ArrowRight className="h-4 w-4" />
               </button>
-            }
-          />
-        )}
-      </section>
+            </>
+          ) : (
+            <EmptyState
+              title="No routine set up yet"
+              description="Fill out your profile, then build your own routine or accept an evidence-based plan."
+              action={
+                <button
+                  type="button"
+                  onClick={() => onNavigate('profile')}
+                  className="min-h-[44px] rounded-xl bg-orange-500 px-5 py-2.5 text-xs font-bold text-stone-950 hover:bg-orange-400"
+                >
+                  Set up Profile
+                </button>
+              }
+            />
+          )}
+        </section>
 
-      <section className="gym-card space-y-3">
-        <div className="flex items-center justify-between">
-          <h2 className="font-heading text-lg font-bold uppercase tracking-wide text-stone-100">Food Totals</h2>
-          <button
-            type="button"
-            onClick={() => onNavigate('log', 'food')}
-            className="inline-flex items-center gap-1 text-xs font-semibold text-sky-400"
-          >
-            Log food <ArrowRight className="h-3.5 w-3.5" />
-          </button>
-        </div>
-
-        <div className="space-y-3">
-          <div>
-            <div className="flex justify-between text-xs">
-              <span className="text-stone-300">Calories</span>
-              <span className="text-stone-200">
-                {totals.calories}
-                {calTarget > 0 ? ` / ${calTarget} kcal` : ' kcal'}
+        {/* Right column: Weekly Consistency + Motivation */}
+        <div className="space-y-4 lg:col-span-5">
+          <section className="rounded-2xl border border-orange-500/30 bg-gradient-to-br from-orange-500/15 via-stone-900 to-stone-900 p-4">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-orange-400">
+                <Sparkles className="h-4 w-4" />
+                Daily Motivation
+              </div>
+              <span className="text-[11px] font-medium text-stone-400">
+                Best: {streaks.bestWorkoutWeekStreak}w
               </span>
             </div>
-            <div className="mt-1 h-2.5 overflow-hidden rounded-full bg-stone-950">
-              <div className="h-full rounded-full bg-orange-500 transition-all duration-300" style={{ width: `${calPct}%` }} />
-            </div>
-          </div>
 
-          <div>
-            <div className="flex justify-between text-xs">
-              <span className="text-stone-300">Protein</span>
-              <span className="text-sky-300">
-                {totals.proteinGrams}g{proTarget > 0 ? ` / ${proTarget}g` : ''}
-              </span>
+            <p className="mt-2.5 text-sm font-medium leading-relaxed text-stone-100">
+              &ldquo;{quote}&rdquo;
+            </p>
+            <p className="mt-2 text-xs text-orange-300">{nudge}</p>
+
+            <div className="mt-4 grid grid-cols-7 gap-1.5">
+              {weekDays.map((day) => (
+                <div key={day.date} className="flex flex-col items-center gap-1">
+                  <div
+                    className={`flex h-9 w-9 items-center justify-center rounded-full text-xs font-bold transition ${
+                      day.done
+                        ? 'bg-orange-500 text-stone-950'
+                        : day.isToday
+                          ? 'border-2 border-orange-400 bg-stone-950 text-orange-300'
+                          : 'border border-stone-800 bg-stone-950 text-stone-500'
+                    }`}
+                  >
+                    {day.done ? <Check className="h-4 w-4" /> : day.label}
+                  </div>
+                  <span className={`text-[10px] ${day.isToday ? 'font-bold text-orange-400' : 'text-stone-500'}`}>
+                    {day.label}
+                  </span>
+                </div>
+              ))}
             </div>
-            <div className="mt-1 h-2.5 overflow-hidden rounded-full bg-stone-950">
-              <div className="h-full rounded-full bg-sky-400 transition-all duration-300" style={{ width: `${proPct}%` }} />
+          </section>
+
+          <section className="gym-card space-y-3">
+            <div className="flex items-center justify-between">
+              <h2 className="font-heading text-lg font-bold uppercase tracking-wide text-stone-100">
+                Food Totals
+              </h2>
+              <button
+                type="button"
+                onClick={() => onNavigate('log', 'food')}
+                className="inline-flex items-center gap-1 text-xs font-semibold text-sky-400 hover:text-sky-300"
+              >
+                Log food <ArrowRight className="h-3.5 w-3.5" />
+              </button>
             </div>
-          </div>
+
+            <div className="space-y-3">
+              <div>
+                <div className="flex justify-between text-xs">
+                  <span className="font-medium text-stone-300">Calories</span>
+                  <span className="text-stone-100">
+                    {totals.calories}
+                    {calTarget > 0 ? ` / ${calTarget} kcal` : ' kcal'}
+                  </span>
+                </div>
+                <div className="mt-1.5 h-2.5 overflow-hidden rounded-full bg-stone-950">
+                  <div
+                    className="h-full rounded-full bg-orange-500 transition-all duration-300"
+                    style={{ width: `${calPct}%` }}
+                  />
+                </div>
+                {calTarget > 0 && (
+                  <p className="mt-1 text-[11px] text-stone-400">
+                    {calLeft > 0 ? `${calLeft} kcal remaining today` : 'Calorie target reached'}
+                  </p>
+                )}
+              </div>
+
+              <div>
+                <div className="flex justify-between text-xs">
+                  <span className="font-medium text-stone-300">Protein</span>
+                  <span className="text-sky-300">
+                    {totals.proteinGrams}g{proTarget > 0 ? ` / ${proTarget}g` : ''}
+                  </span>
+                </div>
+                <div className="mt-1.5 h-2.5 overflow-hidden rounded-full bg-stone-950">
+                  <div
+                    className="h-full rounded-full bg-sky-400 transition-all duration-300"
+                    style={{ width: `${proPct}%` }}
+                  />
+                </div>
+                {proTarget > 0 && (
+                  <p className="mt-1 text-[11px] text-stone-400">
+                    {proLeft > 0 ? `${proLeft}g protein remaining` : 'Protein target hit'}
+                  </p>
+                )}
+              </div>
+            </div>
+          </section>
         </div>
-      </section>
+      </div>
 
       {warnings.length > 0 && (
-        <section className="space-y-2 rounded-2xl border border-stone-800 bg-stone-900 p-4">
+        <section className="gym-card space-y-2">
           <div className="flex items-center justify-between">
-            <h2 className="text-sm font-semibold text-stone-200">Heads up</h2>
+            <h2 className="font-heading text-base font-bold uppercase tracking-wide text-stone-200">
+              Heads up
+            </h2>
             <button
               type="button"
               onClick={() => onNavigate('progress')}
-              className="text-xs font-semibold text-orange-400"
+              className="text-xs font-semibold text-orange-400 hover:text-orange-300"
             >
               View all
             </button>
           </div>
-          {warnings.slice(0, 2).map((w) => (
-            <div key={w.id} className="flex items-start gap-2 rounded-xl bg-stone-950 p-2.5 text-xs">
-              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-amber-400" />
-              <div>
-                <p className="font-medium text-stone-100">{w.title}</p>
-                <p className="text-stone-400">{w.detail}</p>
+          <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
+            {warnings.slice(0, 2).map((w) => (
+              <div key={w.id} className="flex items-start gap-2 rounded-xl bg-stone-950 p-3 text-xs">
+                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-amber-400" />
+                <div>
+                  <p className="font-semibold text-stone-100">{w.title}</p>
+                  <p className="text-stone-400">{w.detail}</p>
+                </div>
               </div>
-            </div>
-          ))}
+            ))}
+          </div>
         </section>
       )}
     </div>

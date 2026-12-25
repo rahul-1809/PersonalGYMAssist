@@ -129,8 +129,9 @@ export function ProfileScreen({ profile, onDataChanged }: ProfileScreenProps) {
 
       <SafetyBanner />
 
-      <form onSubmit={handleSave} className="space-y-5">
-        <section className="space-y-3 rounded-2xl border border-stone-800 bg-stone-900 p-4">
+      <form onSubmit={handleSave} className="space-y-4">
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+          <section className="space-y-3 rounded-2xl border border-stone-800 bg-stone-900 p-4">
           <h2 className="font-heading text-base font-bold uppercase tracking-wide text-stone-300">Basics</h2>
 
           <label className="block text-sm">
@@ -286,6 +287,7 @@ export function ProfileScreen({ profile, onDataChanged }: ProfileScreenProps) {
           </div>
         </section>
 
+          <div className="space-y-4">
         <section className="space-y-3 rounded-2xl border border-stone-800 bg-stone-900 p-4">
           <h2 className="font-heading text-base font-bold uppercase tracking-wide text-stone-300">Health & Diet</h2>
           <label className="block text-sm">
@@ -368,10 +370,12 @@ export function ProfileScreen({ profile, onDataChanged }: ProfileScreenProps) {
             </label>
           </div>
         </section>
+          </div>
+        </div>
 
         <button
           type="submit"
-          className="min-h-[44px] w-full rounded-xl bg-orange-500 py-3 text-sm font-bold text-stone-950 transition hover:bg-orange-400"
+          className="min-h-[44px] w-full rounded-xl bg-orange-500 py-3 text-sm font-bold text-stone-950 transition hover:bg-orange-400 md:max-w-xs"
         >
           Save Profile
         </button>

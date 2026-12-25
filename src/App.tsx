@@ -81,11 +81,13 @@ export function App() {
 
   return (
     <div className="min-h-screen bg-stone-950 text-stone-50">
-      <main className="mx-auto max-w-lg px-4 pt-5 pb-28">
+      <BottomNav active={screen} onChange={(s) => handleNavigate(s)} />
+      <main className="mx-auto max-w-lg px-4 pt-5 pb-28 md:ml-56 md:max-w-5xl md:px-8 md:pt-8 md:pb-12">
         {screen === 'today' && (
           <TodayScreen
             profile={profile}
             exercises={exercises}
+            workoutSets={workoutSets}
             foodEntries={foodEntries}
             warnings={warnings}
             streaks={streaks}
@@ -131,8 +133,6 @@ export function App() {
           <ProfileScreen profile={profile} onDataChanged={reload} />
         )}
       </main>
-
-      <BottomNav active={screen} onChange={(s) => handleNavigate(s)} />
     </div>
   );
 }

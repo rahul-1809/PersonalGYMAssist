@@ -129,6 +129,7 @@ export function ProgressScreen({
         </div>
       </section>
 
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
       <section className="space-y-3 rounded-2xl border border-stone-800 bg-stone-900 p-4">
         <h2 className="text-sm font-semibold text-stone-200">Body Weight ({unit})</h2>
         <form onSubmit={handleLogWeight} className="flex gap-2">
@@ -199,13 +200,14 @@ export function ProgressScreen({
           </div>
         )}
       </section>
+      </div>
 
       <section className="space-y-3 rounded-2xl border border-stone-800 bg-stone-900 p-4">
         <h2 className="text-sm font-semibold text-stone-200">Calories & Protein (Last 7 Logged Days)</h2>
         {foodChartData.length === 0 ? (
           <p className="text-xs text-stone-500">Log meals to view your nutrition trend.</p>
         ) : (
-          <div className="space-y-4">
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
             <div>
               <p className="mb-1 text-xs text-stone-400">
                 Calories (kcal){profile?.calorieTarget ? ` · target ${profile.calorieTarget}` : ''}

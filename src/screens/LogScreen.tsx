@@ -228,7 +228,7 @@ export function LogScreen({
           onGoToProfile={onGoToProfile}
         />
       ) : tab === 'workout' ? (
-        <div className="space-y-4">
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
           <form onSubmit={handleAddSet} className="space-y-3 rounded-2xl border border-stone-800 bg-stone-900 p-4">
             <div className="flex items-end gap-2">
               <label className="flex-1 text-sm">
@@ -388,7 +388,8 @@ export function LogScreen({
           </section>
         </div>
       ) : (
-        <div className="space-y-4">
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+          <div className="space-y-4">
           <div className="grid grid-cols-2 gap-2 rounded-2xl border border-stone-800 bg-stone-900 p-4">
             <div>
               <p className="text-xs text-stone-400">Calories</p>
@@ -490,8 +491,9 @@ export function LogScreen({
               Add Food
             </button>
           </form>
+          </div>
 
-          <section className="space-y-2">
+          <section className="space-y-2 rounded-2xl border border-stone-800 bg-stone-900 p-4 lg:self-start">
             <h2 className="text-sm font-semibold text-stone-300">Food on {date}</h2>
             {todayFood.length === 0 ? (
               <p className="text-xs text-stone-500">No food logged for this date yet.</p>
