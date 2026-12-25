@@ -1,0 +1,139 @@
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { db, ensureSeeded } from './db/database';
+import { getTodayISO } from './lib/dates';
+import { analyzeFeedback } from './lib/feedback';
+import { computeStreaks } from './lib/streak';
+import { BottomNav, type ScreenId } from './components/BottomNav';
+import { TodayScreen } from './screens/TodayScreen';
+import { LogScreen } from './screens/LogScreen';
+import { ProgressScreen } from './screens/ProgressScreen';
+import { AskScreen } from './screens/AskScreen';
+import { ProfileScreen } from './screens/ProfileScreen';
+import type { BodyWeightEntry, Exercise, FoodEntry, Profile, SavedMeal, WorkoutSet } from './types';
+
+export function App() {
+  const [screen, setScreen] = useState<ScreenId>('today');
+  const [logTab, setLogTab] = useState<'workout' | 'food'>('workout');
+  const [ready, setReady] = useState(false);
+
+  const [profile, setProfile] = useState<Profile | null>(null);
+  const [exercises, setExercises] = useState<Exercise[]>([]);
+  const [workoutSets, setWorkoutSets] = useState<WorkoutSet[]>([]);
+  const [foodEntries, setFoodEntries] = useState<FoodEntry[]>([]);
+  const [savedMeals, setSavedMeals] = useState<SavedMeal[]>([]);
+  const [bodyWeights, setBodyWeights] = useState<BodyWeightEntry[]>([]);
+
+  const reload = useCallback(async () => {
+    const [p, ex, ws, fe, sm, bw] = await Promise.all([
+      db.profile.get('me'),
+      db.exercises.toArray(),
+      db.workoutSets.toArray(),
+      db.foodEntries.toArray(),
+      db.savedMeals.toArray(),
+      db.bodyWeights.toArray(),
+    ]);
+    setProfile(p ?? null);
+    setExercises(ex.sort((a, b) => a.name.localeCompare(b.name)));
+    setWorkoutSets(ws);
+    setFoodEntries(fe);
+    setSavedMeals(sm);
+    setBodyWeights(bw);
+  }, []);
+
+  useEffect(() => {
+    void (async () => {
+      await ensureSeeded();
+      await reload();
+      setReady(true);
+    })();
+  }, [reload]);
+
+  const today = getTodayISO();
+
+  const warnings = useMemo(
+    () => analyzeFeedback({ profile, exercises, workoutSets, foodEntries, today }),
+    [profile, exercises, workoutSets, foodEntries, today],
+  );
+
+  const streaks = useMemo(
+    () =>
+      computeStreaks({
+        workoutSets,
+        foodEntries,
+        daysPerWeek: profile?.daysPerWeek ?? 3,
+        today,
+      }),
+    [workoutSets, foodEntries, profile?.daysPerWeek, today],
+  );
+
+  function handleNavigate(next: ScreenId, nextLogTab?: 'workout' | 'food') {
+    if (nextLogTab) setLogTab(nextLogTab);
+    setScreen(next);
+  }
+
+  if (!ready) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-slate-950 text-sm text-slate-400">
+        Loading My Gym App...
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-slate-950 text-slate-100">
+      <main className="mx-auto max-w-lg px-4 pt-5 pb-20">
+        {screen === 'today' && (
+          <TodayScreen
+            profile={profile}
+            exercises={exercises}
+            foodEntries={foodEntries}
+            warnings={warnings}
+            streaks={streaks}
+            onNavigate={handleNavigate}
+          />
+        )}
+        {screen === 'log' && (
+          <LogScreen
+            key={logTab}
+            initialTab={logTab}
+            profile={profile}
+            exercises={exercises}
+            workoutSets={workoutSets}
+            foodEntries={foodEntries}
+            savedMeals={savedMeals}
+            onDataChanged={reload}
+          />
+        )}
+        {screen === 'progress' && (
+          <ProgressScreen
+            profile={profile}
+            exercises={exercises}
+            workoutSets={workoutSets}
+            foodEntries={foodEntries}
+            bodyWeights={bodyWeights}
+            warnings={warnings}
+            streaks={streaks}
+            onDataChanged={reload}
+          />
+        )}
+        {screen === 'ask' && (
+          <AskScreen
+            profile={profile}
+            exercises={exercises}
+            workoutSets={workoutSets}
+            foodEntries={foodEntries}
+            bodyWeights={bodyWeights}
+            warnings={warnings}
+          />
+        )}
+        {screen === 'profile' && (
+          <ProfileScreen profile={profile} exercises={exercises} onDataChanged={reload} />
+        )}
+      </main>
+
+      <BottomNav active={screen} onChange={(s) => handleNavigate(s)} />
+    </div>
+  );
+}
+
+export default App;

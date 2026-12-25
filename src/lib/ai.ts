@@ -87,7 +87,8 @@ export function buildAiContext(input: AiContextInput): string {
 
   // Latest body weight
   if (bodyWeights.length > 0) {
-    const latest = bodyWeights.slice().sort((a, b) => a.date.localeCompare(b.date)).at(-1)!;
+    const sorted = bodyWeights.slice().sort((a, b) => a.date.localeCompare(b.date));
+    const latest = sorted[sorted.length - 1];
     lines.push(`Latest body weight: ${latest.weight} ${profile?.unit ?? 'kg'} (${latest.date}).`);
   }
 

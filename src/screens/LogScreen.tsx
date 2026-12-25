@@ -1,0 +1,509 @@
+import { useState } from 'react';
+import { Copy, Plus, Trash2 } from 'lucide-react';
+import { db } from '../db/database';
+import { getTodayISO } from '../lib/dates';
+import { calculateDailyTotals, cloneFoodEntriesForDate, getPreviousDate } from '../lib/food';
+import { formatLastSessionSummary, getLastSessionSets } from '../lib/workouts';
+import type { Exercise, FoodEntry, MuscleGroup, Profile, SavedMeal, WorkoutSet } from '../types';
+
+interface LogScreenProps {
+  initialTab?: 'workout' | 'food';
+  profile: Profile | null;
+  exercises: Exercise[];
+  workoutSets: WorkoutSet[];
+  foodEntries: FoodEntry[];
+  savedMeals: SavedMeal[];
+  onDataChanged: () => Promise<void>;
+}
+
+export function LogScreen({
+  initialTab = 'workout',
+  profile,
+  exercises,
+  workoutSets,
+  foodEntries,
+  savedMeals,
+  onDataChanged,
+}: LogScreenProps) {
+  const [tab, setTab] = useState<'workout' | 'food'>(initialTab);
+  const [date, setDate] = useState<string>(getTodayISO());
+
+  // Workout form state
+  const [exerciseId, setExerciseId] = useState<string>(exercises[0]?.id ?? 'bench-press');
+  const [weight, setWeight] = useState<string>('');
+  const [reps, setReps] = useState<string>('8');
+  const [isWarmup, setIsWarmup] = useState<boolean>(false);
+  const [notes, setNotes] = useState<string>('');
+  const [newExName, setNewExName] = useState<string>('');
+  const [newExGroup, setNewExGroup] = useState<MuscleGroup>('chest');
+  const [showCustomEx, setShowCustomEx] = useState<boolean>(false);
+
+  // Food form state
+  const [food, setFood] = useState<string>('');
+  const [quantity, setQuantity] = useState<string>('1 serving');
+  const [calories, setCalories] = useState<string>('');
+  const [protein, setProtein] = useState<string>('');
+  const [saveAsMeal, setSaveAsMeal] = useState<boolean>(false);
+  const [foodMessage, setFoodMessage] = useState<string>('');
+
+  const unit = profile?.unit ?? 'kg';
+  const exById = new Map(exercises.map((e) => [e.id, e]));
+
+  const todaySets = workoutSets
+    .filter((s) => s.date === date)
+    .sort((a, b) => (a.createdAt || '').localeCompare(b.createdAt || ''));
+
+  const lastSession = getLastSessionSets(workoutSets, exerciseId, date);
+
+  const todayFood = foodEntries.filter((f) => f.date === date);
+  const foodTotals = calculateDailyTotals(todayFood);
+  const calTarget = profile?.calorieTarget ?? 0;
+  const proTarget = profile?.proteinTarget ?? 0;
+
+  async function handleAddSet(e: React.FormEvent) {
+    e.preventDefault();
+    const repsNum = Number(reps);
+    const weightNum = Number(weight || 0);
+    if (!exerciseId || repsNum <= 0) return;
+
+    const existingForEx = todaySets.filter((s) => s.exerciseId === exerciseId);
+    await db.workoutSets.add({
+      date,
+      exerciseId,
+      setNumber: existingForEx.length + 1,
+      reps: repsNum,
+      weight: weightNum,
+      isWarmup,
+      notes: notes.trim(),
+      createdAt: new Date().toISOString(),
+    });
+    setNotes('');
+    await onDataChanged();
+  }
+
+  async function handleDeleteSet(id?: number) {
+    if (id === undefined) return;
+    await db.workoutSets.delete(id);
+    await onDataChanged();
+  }
+
+  async function handleAddCustomExercise() {
+    const trimmed = newExName.trim();
+    if (!trimmed) return;
+    const id = `custom-${trimmed.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-${Date.now()}`;
+    await db.exercises.put({
+      id,
+      name: trimmed,
+      muscleGroup: newExGroup,
+      equipment: 'bodyweight',
+      isCustom: true,
+    });
+    setExerciseId(id);
+    setNewExName('');
+    setShowCustomEx(false);
+    await onDataChanged();
+  }
+
+  async function handleAddFood(e: React.FormEvent) {
+    e.preventDefault();
+    const name = food.trim();
+    const calNum = Number(calories);
+    const proNum = Number(protein);
+    if (!name || !Number.isFinite(calNum) || !Number.isFinite(proNum)) return;
+
+    await db.foodEntries.add({
+      date,
+      food: name,
+      quantity: quantity.trim() || '1 serving',
+      calories: calNum,
+      proteinGrams: proNum,
+      createdAt: new Date().toISOString(),
+    });
+
+    if (saveAsMeal) {
+      await db.savedMeals.add({
+        name,
+        quantity: quantity.trim() || '1 serving',
+        calories: calNum,
+        proteinGrams: proNum,
+      });
+    }
+
+    setFood('');
+    setCalories('');
+    setProtein('');
+    setSaveAsMeal(false);
+    setFoodMessage('');
+    await onDataChanged();
+  }
+
+  async function handleQuickAddMeal(meal: SavedMeal) {
+    await db.foodEntries.add({
+      date,
+      food: meal.name,
+      quantity: meal.quantity,
+      calories: meal.calories,
+      proteinGrams: meal.proteinGrams,
+      createdAt: new Date().toISOString(),
+    });
+    setFoodMessage(`Added ${meal.name}.`);
+    await onDataChanged();
+  }
+
+  async function handleRepeatYesterday() {
+    const prevDate = getPreviousDate(date);
+    const yesterdayEntries = foodEntries.filter((f) => f.date === prevDate);
+    if (yesterdayEntries.length === 0) {
+      setFoodMessage('No food logged yesterday.');
+      return;
+    }
+    const cloned = cloneFoodEntriesForDate(yesterdayEntries, date);
+    await db.foodEntries.bulkAdd(cloned);
+    setFoodMessage(`Copied ${cloned.length} item(s) from ${prevDate}.`);
+    await onDataChanged();
+  }
+
+  async function handleDeleteFood(id?: number) {
+    if (id === undefined) return;
+    await db.foodEntries.delete(id);
+    await onDataChanged();
+  }
+
+  return (
+    <div className="space-y-4 pb-8">
+      <header className="flex items-center justify-between gap-3">
+        <div>
+          <h1 className="text-xl font-bold text-slate-100">Log</h1>
+          <p className="text-xs text-slate-400">Track sets, food, and saved meals.</p>
+        </div>
+        <input
+          type="date"
+          value={date}
+          onChange={(e) => setDate(e.target.value)}
+          aria-label="Log date"
+          className="rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-xs text-slate-100"
+        />
+      </header>
+
+      <div className="grid grid-cols-2 gap-1 rounded-xl bg-slate-900 p-1">
+        <button
+          type="button"
+          onClick={() => setTab('workout')}
+          className={`rounded-lg py-2 text-sm font-medium transition ${
+            tab === 'workout' ? 'bg-emerald-500 text-slate-950' : 'text-slate-300'
+          }`}
+        >
+          Workout
+        </button>
+        <button
+          type="button"
+          onClick={() => setTab('food')}
+          className={`rounded-lg py-2 text-sm font-medium transition ${
+            tab === 'food' ? 'bg-emerald-500 text-slate-950' : 'text-slate-300'
+          }`}
+        >
+          Food
+        </button>
+      </div>
+
+      {tab === 'workout' ? (
+        <div className="space-y-4">
+          <form onSubmit={handleAddSet} className="space-y-3 rounded-2xl border border-slate-800 bg-slate-900 p-4">
+            <div className="flex items-end gap-2">
+              <label className="flex-1 text-sm">
+                <span className="text-slate-300">Exercise</span>
+                <select
+                  value={exerciseId}
+                  onChange={(e) => setExerciseId(e.target.value)}
+                  className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-slate-100"
+                >
+                  {exercises.map((ex) => (
+                    <option key={ex.id} value={ex.id}>
+                      {ex.name} ({ex.muscleGroup})
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <button
+                type="button"
+                onClick={() => setShowCustomEx((v) => !v)}
+                className="rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-2 text-xs text-slate-300"
+              >
+                + New
+              </button>
+            </div>
+
+            {showCustomEx && (
+              <div className="flex gap-2 rounded-lg border border-slate-800 bg-slate-950 p-2">
+                <input
+                  type="text"
+                  value={newExName}
+                  onChange={(e) => setNewExName(e.target.value)}
+                  placeholder="Exercise name"
+                  className="flex-1 rounded bg-slate-900 px-2 py-1 text-xs text-slate-100"
+                />
+                <select
+                  value={newExGroup}
+                  onChange={(e) => setNewExGroup(e.target.value as MuscleGroup)}
+                  className="rounded bg-slate-900 px-2 py-1 text-xs text-slate-100"
+                >
+                  <option value="chest">chest</option>
+                  <option value="back">back</option>
+                  <option value="legs">legs</option>
+                  <option value="shoulders">shoulders</option>
+                  <option value="arms">arms</option>
+                  <option value="core">core</option>
+                </select>
+                <button
+                  type="button"
+                  onClick={handleAddCustomExercise}
+                  className="rounded bg-emerald-500 px-2.5 py-1 text-xs font-semibold text-slate-950"
+                >
+                  Add
+                </button>
+              </div>
+            )}
+
+            <div className="rounded-lg bg-slate-950 px-3 py-2 text-xs text-slate-300">
+              {lastSession ? (
+                <>
+                  <span className="font-medium text-emerald-400">Last ({lastSession.date}):</span>{' '}
+                  {formatLastSessionSummary(lastSession.sets, unit)}
+                </>
+              ) : (
+                <span className="text-slate-500">No previous session logged for this exercise.</span>
+              )}
+            </div>
+
+            <div className="grid grid-cols-2 gap-2">
+              <label className="text-sm">
+                <span className="text-slate-300">Weight ({unit})</span>
+                <input
+                  type="number"
+                  step="0.5"
+                  value={weight}
+                  onChange={(e) => setWeight(e.target.value)}
+                  placeholder="0 for bodyweight"
+                  className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-slate-100"
+                />
+              </label>
+              <label className="text-sm">
+                <span className="text-slate-300">Reps</span>
+                <input
+                  type="number"
+                  min={1}
+                  value={reps}
+                  onChange={(e) => setReps(e.target.value)}
+                  className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-slate-100"
+                />
+              </label>
+            </div>
+
+            <label className="flex items-center gap-2 text-xs text-slate-300">
+              <input
+                type="checkbox"
+                checked={isWarmup}
+                onChange={(e) => setIsWarmup(e.target.checked)}
+                className="rounded border-slate-600"
+              />
+              Warmup set (excluded from PR / stall checks)
+            </label>
+
+            <input
+              type="text"
+              value={notes}
+              onChange={(e) => setNotes(e.target.value)}
+              placeholder="Optional notes"
+              className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-slate-100"
+            />
+
+            <button
+              type="submit"
+              className="flex w-full items-center justify-center gap-1.5 rounded-xl bg-emerald-500 py-2.5 text-sm font-semibold text-slate-950"
+            >
+              <Plus className="h-4 w-4" />
+              Log Set
+            </button>
+          </form>
+
+          <section className="space-y-2">
+            <h2 className="text-sm font-semibold text-slate-300">Logged on {date}</h2>
+            {todaySets.length === 0 ? (
+              <p className="text-xs text-slate-500">No sets logged for this date yet.</p>
+            ) : (
+              <ul className="space-y-2">
+                {todaySets.map((s) => (
+                  <li
+                    key={s.id}
+                    className="flex items-center justify-between rounded-xl border border-slate-800 bg-slate-900 px-3 py-2 text-sm"
+                  >
+                    <div>
+                      <p className="font-medium text-slate-100">
+                        {exById.get(s.exerciseId)?.name ?? s.exerciseId}{' '}
+                        {s.isWarmup && (
+                          <span className="ml-1 rounded bg-slate-800 px-1.5 py-0.5 text-[10px] text-slate-400">
+                            warmup
+                          </span>
+                        )}
+                      </p>
+                      <p className="text-xs text-slate-400">
+                        Set {s.setNumber}: {s.weight}
+                        {unit} × {s.reps}
+                        {s.notes ? ` · ${s.notes}` : ''}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => handleDeleteSet(s.id)}
+                      aria-label="Delete set"
+                      className="rounded p-1.5 text-slate-500 hover:text-rose-400"
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        </div>
+      ) : (
+        <div className="space-y-4">
+          <div className="grid grid-cols-2 gap-2 rounded-2xl border border-slate-800 bg-slate-900 p-4">
+            <div>
+              <p className="text-xs text-slate-400">Calories</p>
+              <p className="text-lg font-bold text-slate-100">
+                {foodTotals.calories}
+                {calTarget > 0 && <span className="text-xs font-normal text-slate-400"> / {calTarget}</span>}
+              </p>
+            </div>
+            <div>
+              <p className="text-xs text-slate-400">Protein</p>
+              <p className="text-lg font-bold text-emerald-400">
+                {foodTotals.proteinGrams}g
+                {proTarget > 0 && <span className="text-xs font-normal text-slate-400"> / {proTarget}g</span>}
+              </p>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={handleRepeatYesterday}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs font-medium text-slate-200"
+            >
+              <Copy className="h-3.5 w-3.5" />
+              Repeat yesterday
+            </button>
+            {savedMeals.map((meal) => (
+              <button
+                key={meal.id}
+                type="button"
+                onClick={() => handleQuickAddMeal(meal)}
+                className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1.5 text-xs font-medium text-emerald-300"
+              >
+                + {meal.name}
+              </button>
+            ))}
+          </div>
+
+          {foodMessage && <p className="text-xs text-amber-300">{foodMessage}</p>}
+
+          <form onSubmit={handleAddFood} className="space-y-3 rounded-2xl border border-slate-800 bg-slate-900 p-4">
+            <div className="grid grid-cols-[1fr_110px] gap-2">
+              <label className="text-sm">
+                <span className="text-slate-300">Food</span>
+                <input
+                  type="text"
+                  value={food}
+                  onChange={(e) => setFood(e.target.value)}
+                  placeholder="e.g. Boiled eggs"
+                  className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-slate-100"
+                />
+              </label>
+              <label className="text-sm">
+                <span className="text-slate-300">Quantity</span>
+                <input
+                  type="text"
+                  value={quantity}
+                  onChange={(e) => setQuantity(e.target.value)}
+                  className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-slate-100"
+                />
+              </label>
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              <label className="text-sm">
+                <span className="text-slate-300">Calories (kcal)</span>
+                <input
+                  type="number"
+                  value={calories}
+                  onChange={(e) => setCalories(e.target.value)}
+                  placeholder="250"
+                  className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-slate-100"
+                />
+              </label>
+              <label className="text-sm">
+                <span className="text-slate-300">Protein (g)</span>
+                <input
+                  type="number"
+                  step="0.5"
+                  value={protein}
+                  onChange={(e) => setProtein(e.target.value)}
+                  placeholder="20"
+                  className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-slate-100"
+                />
+              </label>
+            </div>
+            <label className="flex items-center gap-2 text-xs text-slate-300">
+              <input
+                type="checkbox"
+                checked={saveAsMeal}
+                onChange={(e) => setSaveAsMeal(e.target.checked)}
+              />
+              Save as reusable meal
+            </label>
+            <button
+              type="submit"
+              className="flex w-full items-center justify-center gap-1.5 rounded-xl bg-emerald-500 py-2.5 text-sm font-semibold text-slate-950"
+            >
+              <Plus className="h-4 w-4" />
+              Add Food
+            </button>
+          </form>
+
+          <section className="space-y-2">
+            <h2 className="text-sm font-semibold text-slate-300">Food on {date}</h2>
+            {todayFood.length === 0 ? (
+              <p className="text-xs text-slate-500">No food logged for this date yet.</p>
+            ) : (
+              <ul className="space-y-2">
+                {todayFood.map((entry) => (
+                  <li
+                    key={entry.id}
+                    className="flex items-center justify-between rounded-xl border border-slate-800 bg-slate-900 px-3 py-2 text-sm"
+                  >
+                    <div>
+                      <p className="font-medium text-slate-100">
+                        {entry.food} <span className="text-xs text-slate-400">({entry.quantity})</span>
+                      </p>
+                      <p className="text-xs text-slate-400">
+                        {entry.calories} kcal · {entry.proteinGrams}g protein
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => handleDeleteFood(entry.id)}
+                      aria-label="Delete food entry"
+                      className="rounded p-1.5 text-slate-500 hover:text-rose-400"
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        </div>
+      )}
+    </div>
+  );
+}
