@@ -78,4 +78,61 @@ describe('AI context and adapter', () => {
     expect(body.messages[0].role).toBe('system');
     expect(body.messages[0].content.toLowerCase()).toContain('not medical advice');
   });
+
+  it('test_askAi_claude_uses_anthropic_headers_and_parses_content_array', async () => {
+    const mockFetch = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        content: [{ type: 'text', text: 'Increase calories by 200 kcal.' }],
+      }),
+    });
+
+    const reply = await askAi(
+      {
+        provider: 'claude',
+        endpoint: 'https://api.anthropic.com/v1/messages',
+        model: 'claude-3-5-haiku-latest',
+        apiKey: 'sk-ant-test',
+      },
+      'Goal: muscle gain',
+      'What should I eat?',
+      mockFetch as unknown as typeof fetch,
+    );
+
+    expect(reply).toBe('Increase calories by 200 kcal.');
+    const [, init] = mockFetch.mock.calls[0];
+    expect(init.headers['x-api-key']).toBe('sk-ant-test');
+    expect(init.headers['anthropic-dangerous-direct-browser-access']).toBe('true');
+    const body = JSON.parse(init.body as string);
+    expect(body.system.toLowerCase()).toContain('not medical advice');
+  });
+
+  it('test_askAi_includes_sliding_window_history_before_new_question', async () => {
+    const mockFetch = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        choices: [{ message: { content: 'Got it.' } }],
+      }),
+    });
+
+    const history = Array.from({ length: 14 }, (_, i) => ({
+      role: (i % 2 === 0 ? 'user' : 'assistant') as 'user' | 'assistant',
+      text: `msg-${i}`,
+      createdAt: '2026-12-25T00:00:00.000Z',
+    }));
+
+    await askAi(
+      { provider: 'openai', endpoint: 'https://api.openai.com/v1/chat/completions', model: 'gpt-4o-mini', apiKey: 'sk-test' },
+      'Goal: strength',
+      'Follow up?',
+      mockFetch as unknown as typeof fetch,
+      history,
+    );
+
+    const body = JSON.parse(mockFetch.mock.calls[0][1].body as string);
+    // 1 system + 12 history + 1 new user = 14 messages
+    expect(body.messages).toHaveLength(14);
+    expect(body.messages[1].content).toBe('msg-2');
+    expect(body.messages[13].content).toContain('Follow up?');
+  });
 });

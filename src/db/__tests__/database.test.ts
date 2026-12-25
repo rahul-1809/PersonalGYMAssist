@@ -130,4 +130,49 @@ describe('database and backup', () => {
     await expect(importBackup(bad)).rejects.toThrow(/invalid backup/i);
     expect(await db.profile.get('me')).toEqual(sampleProfile);
   });
+
+  it('test_chat_sessions_persist_and_roundtrip_backup', async () => {
+    await db.chatSessions.put({
+      id: 'sess-1',
+      title: 'Bench press stall',
+      provider: 'gemini',
+      model: 'gemini-2.5-flash',
+      messages: [
+        { role: 'user', text: 'Why did my bench stall?', createdAt: '2026-12-25T10:00:00.000Z' },
+        { role: 'assistant', text: 'Check protein and sleep.', createdAt: '2026-12-25T10:00:05.000Z' },
+      ],
+      createdAt: '2026-12-25T10:00:00.000Z',
+      updatedAt: '2026-12-25T10:00:05.000Z',
+    });
+
+    const exported = await exportBackup();
+    expect(exported.tables.chatSessions).toHaveLength(1);
+
+    await db.chatSessions.clear();
+    expect(await db.chatSessions.count()).toBe(0);
+
+    await importBackup(exported);
+    const restored = await db.chatSessions.get('sess-1');
+    expect(restored?.title).toBe('Bench press stall');
+    expect(restored?.messages).toHaveLength(2);
+  });
+
+  it('test_importBackup_accepts_legacy_v1_without_chatSessions', async () => {
+    const legacy = {
+      version: 1,
+      exportedAt: '2026-12-25T00:00:00.000Z',
+      tables: {
+        profile: [sampleProfile],
+        exercises: [],
+        workoutSets: [],
+        foodEntries: [],
+        savedMeals: [],
+        bodyWeights: [],
+      },
+    } as unknown as BackupPayload;
+
+    await importBackup(legacy);
+    expect(await db.profile.get('me')).toEqual(sampleProfile);
+    expect(await db.chatSessions.count()).toBe(0);
+  });
 });

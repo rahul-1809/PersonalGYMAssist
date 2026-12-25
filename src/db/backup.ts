@@ -2,7 +2,7 @@ import { db } from './database';
 import type { BackupPayload } from '../types';
 
 export async function exportBackup(): Promise<BackupPayload> {
-  const [profile, exercises, workoutSets, foodEntries, savedMeals, bodyWeights] =
+  const [profile, exercises, workoutSets, foodEntries, savedMeals, bodyWeights, chatSessions] =
     await Promise.all([
       db.profile.toArray(),
       db.exercises.toArray(),
@@ -10,6 +10,7 @@ export async function exportBackup(): Promise<BackupPayload> {
       db.foodEntries.toArray(),
       db.savedMeals.toArray(),
       db.bodyWeights.toArray(),
+      db.chatSessions.toArray(),
     ]);
 
   return {
@@ -22,6 +23,7 @@ export async function exportBackup(): Promise<BackupPayload> {
       foodEntries,
       savedMeals,
       bodyWeights,
+      chatSessions,
     },
   };
 }
@@ -39,7 +41,8 @@ function isValidBackupPayload(value: unknown): value is BackupPayload {
     Array.isArray(tables.workoutSets) &&
     Array.isArray(tables.foodEntries) &&
     Array.isArray(tables.savedMeals) &&
-    Array.isArray(tables.bodyWeights)
+    Array.isArray(tables.bodyWeights) &&
+    (tables.chatSessions === undefined || Array.isArray(tables.chatSessions))
   );
 }
 
@@ -48,9 +51,19 @@ export async function importBackup(payload: BackupPayload): Promise<void> {
     throw new Error('Invalid backup payload: expected version 1 with all tables.');
   }
 
+  const chatSessions = payload.tables.chatSessions ?? [];
+
   await db.transaction(
     'rw',
-    [db.profile, db.exercises, db.workoutSets, db.foodEntries, db.savedMeals, db.bodyWeights],
+    [
+      db.profile,
+      db.exercises,
+      db.workoutSets,
+      db.foodEntries,
+      db.savedMeals,
+      db.bodyWeights,
+      db.chatSessions,
+    ],
     async () => {
       await Promise.all([
         db.profile.clear(),
@@ -59,6 +72,7 @@ export async function importBackup(payload: BackupPayload): Promise<void> {
         db.foodEntries.clear(),
         db.savedMeals.clear(),
         db.bodyWeights.clear(),
+        db.chatSessions.clear(),
       ]);
 
       await Promise.all([
@@ -68,6 +82,7 @@ export async function importBackup(payload: BackupPayload): Promise<void> {
         payload.tables.foodEntries.length ? db.foodEntries.bulkPut(payload.tables.foodEntries) : Promise.resolve(),
         payload.tables.savedMeals.length ? db.savedMeals.bulkPut(payload.tables.savedMeals) : Promise.resolve(),
         payload.tables.bodyWeights.length ? db.bodyWeights.bulkPut(payload.tables.bodyWeights) : Promise.resolve(),
+        chatSessions.length ? db.chatSessions.bulkPut(chatSessions) : Promise.resolve(),
       ]);
     },
   );

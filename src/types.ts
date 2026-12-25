@@ -103,6 +103,24 @@ export interface StreakStats {
   isActiveToday: boolean;
 }
 
+export type AiProviderId = 'gemini' | 'openai' | 'claude' | 'groq' | 'custom';
+
+export interface ChatMessage {
+  role: 'user' | 'assistant';
+  text: string;
+  createdAt: string;
+}
+
+export interface ChatSession {
+  id: string;
+  title: string;
+  provider: AiProviderId;
+  model: string;
+  messages: ChatMessage[];
+  createdAt: string;
+  updatedAt: string;
+}
+
 export interface BackupPayload {
   version: 1;
   exportedAt: string;
@@ -113,5 +131,6 @@ export interface BackupPayload {
     foodEntries: FoodEntry[];
     savedMeals: SavedMeal[];
     bodyWeights: BodyWeightEntry[];
+    chatSessions?: ChatSession[];
   };
 }

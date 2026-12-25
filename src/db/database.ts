@@ -1,6 +1,7 @@
 import Dexie, { type Table } from 'dexie';
 import type {
   BodyWeightEntry,
+  ChatSession,
   Exercise,
   FoodEntry,
   Profile,
@@ -16,6 +17,7 @@ export class GymDatabase extends Dexie {
   foodEntries!: Table<FoodEntry, number>;
   savedMeals!: Table<SavedMeal, number>;
   bodyWeights!: Table<BodyWeightEntry, number>;
+  chatSessions!: Table<ChatSession, string>;
 
   constructor() {
     super('MyGymAppDB');
@@ -26,6 +28,15 @@ export class GymDatabase extends Dexie {
       foodEntries: '++id, date',
       savedMeals: '++id, name',
       bodyWeights: '++id, date',
+    });
+    this.version(2).stores({
+      profile: 'id',
+      exercises: 'id, muscleGroup, equipment',
+      workoutSets: '++id, date, exerciseId, [date+exerciseId]',
+      foodEntries: '++id, date',
+      savedMeals: '++id, name',
+      bodyWeights: '++id, date',
+      chatSessions: 'id, updatedAt',
     });
   }
 }

@@ -1,5 +1,7 @@
 import type {
+  AiProviderId,
   BodyWeightEntry,
+  ChatMessage,
   Exercise,
   FeedbackWarning,
   FoodEntry,
@@ -11,6 +13,7 @@ import { calculateDailyTotals } from './food';
 import { getBestWorkingSet } from './workouts';
 
 export interface AiConfig {
+  provider?: AiProviderId;
   endpoint: string;
   model: string;
   apiKey: string;
@@ -25,6 +28,8 @@ export interface AiContextInput {
   warnings: FeedbackWarning[];
   today: string;
 }
+
+const MAX_HISTORY_MESSAGES = 12;
 
 export const AI_SYSTEM_PROMPT =
   'You are a practical personal gym and nutrition assistant. Use the user profile and recent log summaries provided. Keep answers concise, clear, and actionable. Always treat your answers as suggestions, not medical advice. Recommend seeing a doctor for serious medical conditions, chest pain, fainting, or unusual breathlessness.';
@@ -49,11 +54,10 @@ export function buildAiContext(input: AiContextInput): string {
     }
   }
 
-  // Last 14 days top sets per exercise
   const twoWeeksAgo = addDaysISO(today, -13);
   const recentByEx = new Map<string, WorkoutSet[]>();
   for (const s of workoutSets) {
-    if (s.isWarmup || s.date < twoWeeksAgo) continue;
+    if (s.isWarmup || s.date < twoWeeksAgo || s.date > today) continue;
     const list = recentByEx.get(s.exerciseId) ?? [];
     list.push(s);
     recentByEx.set(s.exerciseId, list);
@@ -69,7 +73,6 @@ export function buildAiContext(input: AiContextInput): string {
     }
   }
 
-  // 7-day food average
   const weekAgo = addDaysISO(today, -6);
   const recentFood = foodEntries.filter((f) => f.date >= weekAgo && f.date <= today);
   if (recentFood.length > 0) {
@@ -85,7 +88,6 @@ export function buildAiContext(input: AiContextInput): string {
     lines.push(`Food avg (last ${dayTotals.length} logged days): ${avgCal} kcal, ${avgPro}g protein.`);
   }
 
-  // Latest body weight
   if (bodyWeights.length > 0) {
     const sorted = bodyWeights.slice().sort((a, b) => a.date.localeCompare(b.date));
     const latest = sorted[sorted.length - 1];
@@ -100,12 +102,60 @@ export async function askAi(
   context: string,
   question: string,
   fetchImpl: typeof fetch = fetch,
+  history: ChatMessage[] = [],
 ): Promise<string> {
   if (!config.apiKey.trim()) {
     throw new Error('Add your API key in Settings above to ask questions.');
   }
+
+  const recentHistory = history.slice(-MAX_HISTORY_MESSAGES);
+  const userContent = `My data:\n${context}\n\nQuestion: ${question}`;
+
+  if (config.provider === 'claude') {
+    const endpoint = config.endpoint.trim() || 'https://api.anthropic.com/v1/messages';
+    const model = config.model.trim() || 'claude-3-5-haiku-latest';
+    const messages = [
+      ...recentHistory.map((m) => ({ role: m.role, content: m.text })),
+      { role: 'user' as const, content: userContent },
+    ];
+
+    const res = await fetchImpl(endpoint, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-api-key': config.apiKey.trim(),
+        'anthropic-version': '2023-06-01',
+        'anthropic-dangerous-direct-browser-access': 'true',
+      },
+      body: JSON.stringify({
+        model,
+        max_tokens: 1024,
+        system: AI_SYSTEM_PROMPT,
+        messages,
+      }),
+    });
+
+    if (!res.ok) {
+      throw new Error(`AI request failed (${res.status}). Check your endpoint, model, and API key.`);
+    }
+
+    const data = (await res.json()) as {
+      content?: Array<{ type?: string; text?: string }>;
+    };
+    const reply = data.content?.find((c) => c.type === 'text' || typeof c.text === 'string')?.text?.trim();
+    if (!reply) {
+      throw new Error('The AI response was empty. Please try again.');
+    }
+    return reply;
+  }
+
   const endpoint = config.endpoint.trim() || 'https://api.openai.com/v1/chat/completions';
   const model = config.model.trim() || 'gpt-4o-mini';
+  const messages = [
+    { role: 'system', content: AI_SYSTEM_PROMPT },
+    ...recentHistory.map((m) => ({ role: m.role, content: m.text })),
+    { role: 'user', content: userContent },
+  ];
 
   const res = await fetchImpl(endpoint, {
     method: 'POST',
@@ -115,10 +165,7 @@ export async function askAi(
     },
     body: JSON.stringify({
       model,
-      messages: [
-        { role: 'system', content: AI_SYSTEM_PROMPT },
-        { role: 'user', content: `My data:\n${context}\n\nQuestion: ${question}` },
-      ],
+      messages,
     }),
   });
 
