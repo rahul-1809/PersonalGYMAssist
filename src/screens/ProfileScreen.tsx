@@ -109,7 +109,7 @@ export function ProfileScreen({ profile, onDataChanged }: ProfileScreenProps) {
       await importBackup(parsed);
       await onDataChanged();
       const refreshed = await db.profile.get('me');
-      if (refreshed) setForm(refreshed);
+      setForm(refreshed ?? defaultProfile());
       setStatus('Backup restored.');
     } catch (err) {
       setStatus(err instanceof Error ? err.message : 'Failed to import backup.');

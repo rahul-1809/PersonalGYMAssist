@@ -101,4 +101,20 @@ describe('computeStreaks', () => {
     expect(stats.bestFoodDayStreak).toBe(4);
     expect(stats.isActiveToday).toBe(true);
   });
+
+  it('test_workout_streak_ignores_warmup_only_days', () => {
+    const workoutSets: WorkoutSet[] = [
+      { ...w('2026-12-21', 1), isWarmup: true },
+      { ...w('2026-12-23', 2), isWarmup: true },
+      { ...w('2026-12-25', 3), isWarmup: false },
+    ];
+    const stats = computeStreaks({
+      workoutSets,
+      foodEntries: [],
+      daysPerWeek: 3,
+      today: '2026-12-25',
+    });
+    expect(stats.workoutsThisWeek).toBe(1);
+    expect(stats.workoutWeekStreak).toBe(0);
+  });
 });

@@ -44,8 +44,8 @@ export function computeStreaks(input: StreakInput): StreakStats {
   const { workoutSets, foodEntries, today } = input;
   const goalDays = Math.max(1, Math.round(input.daysPerWeek || 3));
 
-  // Workout weekly streaks (Mon-Sun calendar weeks so rest days don't break streak)
-  const workoutDates = new Set(workoutSets.map((s) => s.date));
+  // Workout weekly streaks (Mon-Sun calendar weeks so rest days don't break streak; working sets only)
+  const workoutDates = new Set(workoutSets.filter((s) => !s.isWarmup).map((s) => s.date));
   const daysByWeek = new Map<string, Set<string>>();
   for (const date of workoutDates) {
     const monday = getMondayOfWeekISO(date);

@@ -5,6 +5,7 @@ import { getTodayISO } from '../lib/dates';
 import { calculateDailyTotals, cloneFoodEntriesForDate, getPreviousDate } from '../lib/food';
 import { formatLastSessionSummary, getLastSessionSets } from '../lib/workouts';
 import { RoutineScreen } from './RoutineScreen';
+import { RestTimer } from '../components/RestTimer';
 import type { Exercise, FoodEntry, MuscleGroup, Profile, SavedMeal, WorkoutSet } from '../types';
 
 export type LogTab = 'workout' | 'food' | 'routine';
@@ -69,13 +70,16 @@ export function LogScreen({
     e.preventDefault();
     const repsNum = Number(reps);
     const weightNum = Number(weight || 0);
-    if (!exerciseId || repsNum <= 0) return;
+    if (!exerciseId || !Number.isFinite(repsNum) || repsNum <= 0 || !Number.isFinite(weightNum) || weightNum < 0) {
+      return;
+    }
 
     const existingForEx = todaySets.filter((s) => s.exerciseId === exerciseId);
+    const nextSetNumber = existingForEx.reduce((max, s) => Math.max(max, s.setNumber), 0) + 1;
     await db.workoutSets.add({
       date,
       exerciseId,
-      setNumber: existingForEx.length + 1,
+      setNumber: nextSetNumber,
       reps: repsNum,
       weight: weightNum,
       isWarmup,
@@ -112,9 +116,16 @@ export function LogScreen({
   async function handleAddFood(e: React.FormEvent) {
     e.preventDefault();
     const name = food.trim();
+    if (!name || calories.trim() === '' || protein.trim() === '') {
+      setFoodMessage('Enter food name, calories, and protein.');
+      return;
+    }
     const calNum = Number(calories);
     const proNum = Number(protein);
-    if (!name || !Number.isFinite(calNum) || !Number.isFinite(proNum)) return;
+    if (!Number.isFinite(calNum) || calNum < 0 || !Number.isFinite(proNum) || proNum < 0) {
+      setFoodMessage('Calories and protein must be 0 or higher.');
+      return;
+    }
 
     await db.foodEntries.add({
       date,
@@ -184,7 +195,10 @@ export function LogScreen({
         <input
           type="date"
           value={date}
-          onChange={(e) => setDate(e.target.value)}
+          onChange={(e) => {
+            setDate(e.target.value);
+            setFoodMessage('');
+          }}
           aria-label="Log date"
           className="rounded-lg border border-stone-700 bg-stone-900 px-2.5 py-1.5 text-xs text-stone-100"
         />
@@ -228,7 +242,9 @@ export function LogScreen({
           onGoToProfile={onGoToProfile}
         />
       ) : tab === 'workout' ? (
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <div className="space-y-4">
+          <RestTimer />
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
           <form onSubmit={handleAddSet} className="space-y-3 rounded-2xl border border-stone-800 bg-stone-900 p-4">
             <div className="flex items-end gap-2">
               <label className="flex-1 text-sm">
@@ -386,6 +402,7 @@ export function LogScreen({
               </ul>
             )}
           </section>
+          </div>
         </div>
       ) : (
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
