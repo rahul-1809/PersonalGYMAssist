@@ -21,7 +21,7 @@
     letter-spacing: 0.015em;
   }
 
-  input:not([type='checkbox']):not([type='radio']),
+  input:not([type='checkbox']):not([type='radio']):not([type='file']):not(.hidden),
   select {
     display: block;
     box-sizing: border-box;

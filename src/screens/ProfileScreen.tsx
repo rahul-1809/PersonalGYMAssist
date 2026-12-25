@@ -385,17 +385,17 @@ export function ProfileScreen({ profile, onDataChanged }: ProfileScreenProps) {
           <button
             type="button"
             onClick={handleExport}
-            className="flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-stone-700 bg-stone-950 py-2 text-xs font-medium text-stone-200"
+            className="flex min-h-[44px] flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-stone-700 bg-stone-950 px-3 py-2 text-xs font-semibold text-stone-100 hover:bg-stone-800"
           >
-            <Download className="h-4 w-4" />
+            <Download className="h-4 w-4 shrink-0" />
             Export JSON
           </button>
           <button
             type="button"
             onClick={() => fileRef.current?.click()}
-            className="flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-stone-700 bg-stone-950 py-2 text-xs font-medium text-stone-200"
+            className="flex min-h-[44px] flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-stone-700 bg-stone-950 px-3 py-2 text-xs font-semibold text-stone-100 hover:bg-stone-800"
           >
-            <Upload className="h-4 w-4" />
+            <Upload className="h-4 w-4 shrink-0" />
             Import JSON
           </button>
           <input ref={fileRef} type="file" accept="application/json" onChange={handleImport} className="hidden" />
