@@ -1,0 +1,287 @@
+import type { SupabaseClient } from '@supabase/supabase-js';
+import { db } from '../db/database';
+import type {
+  BodyWeightEntry,
+  ChatSession,
+  Exercise,
+  FoodEntry,
+  Profile,
+  SavedMeal,
+  WorkoutSet,
+} from '../types';
+
+function wsId(s: WorkoutSet): string {
+  return `ws-${s.date}-${s.exerciseId}-${s.setNumber}-${s.createdAt || s.id || 0}`;
+}
+
+function feId(f: FoodEntry): string {
+  return `fe-${f.date}-${f.createdAt || f.id || f.food}`;
+}
+
+function smId(m: SavedMeal): string {
+  return `sm-${m.name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
+}
+
+function bwId(b: BodyWeightEntry): string {
+  return `bw-${b.date}-${b.id ?? b.weight}`;
+}
+
+export async function pushLocalToCloud(client: SupabaseClient, userId: string): Promise<void> {
+  const [profile, exercises, workoutSets, foodEntries, savedMeals, bodyWeights, chatSessions] =
+    await Promise.all([
+      db.profile.get('me'),
+      db.exercises.toArray(),
+      db.workoutSets.toArray(),
+      db.foodEntries.toArray(),
+      db.savedMeals.toArray(),
+      db.bodyWeights.toArray(),
+      db.chatSessions.toArray(),
+    ]);
+
+  if (profile) {
+    const { error } = await client.from('profiles').upsert({
+      user_id: userId,
+      name: profile.name,
+      height_cm: profile.heightCm,
+      weight_kg: profile.weightKg,
+      age: profile.age,
+      sex: profile.sex,
+      goal: profile.goal,
+      experience: profile.experience,
+      medical_issues: profile.medicalIssues,
+      injuries: profile.injuries,
+      diet: profile.diet,
+      allergies: profile.allergies,
+      days_per_week: profile.daysPerWeek,
+      time_per_session: profile.timePerSession,
+      available_equipment: profile.availableEquipment,
+      unit: profile.unit,
+      calorie_target: profile.calorieTarget,
+      protein_target: profile.proteinTarget,
+      routine: profile.routine,
+      updated_at: profile.updatedAt,
+    });
+    if (error) throw new Error(`Profile sync failed: ${error.message}`);
+  }
+
+  const customExercises = exercises.filter((e) => e.isCustom);
+  if (customExercises.length > 0) {
+    const { error } = await client.from('exercises').upsert(
+      customExercises.map((e) => ({
+        id: e.id,
+        user_id: userId,
+        name: e.name,
+        muscle_group: e.muscleGroup,
+        equipment: e.equipment,
+        is_custom: true,
+      })),
+    );
+    if (error) throw new Error(`Exercises sync failed: ${error.message}`);
+  }
+
+  if (workoutSets.length > 0) {
+    const { error } = await client.from('workout_sets').upsert(
+      workoutSets.map((s) => ({
+        id: wsId(s),
+        user_id: userId,
+        date: s.date,
+        exercise_id: s.exerciseId,
+        set_number: s.setNumber,
+        reps: s.reps,
+        weight: s.weight,
+        is_warmup: s.isWarmup,
+        notes: s.notes,
+        created_at: s.createdAt || new Date().toISOString(),
+      })),
+    );
+    if (error) throw new Error(`Workout sets sync failed: ${error.message}`);
+  }
+
+  if (foodEntries.length > 0) {
+    const { error } = await client.from('food_entries').upsert(
+      foodEntries.map((f) => ({
+        id: feId(f),
+        user_id: userId,
+        date: f.date,
+        food: f.food,
+        quantity: f.quantity,
+        calories: f.calories,
+        protein_grams: f.proteinGrams,
+        created_at: f.createdAt || new Date().toISOString(),
+      })),
+    );
+    if (error) throw new Error(`Food sync failed: ${error.message}`);
+  }
+
+  if (savedMeals.length > 0) {
+    const { error } = await client.from('saved_meals').upsert(
+      savedMeals.map((m) => ({
+        id: smId(m),
+        user_id: userId,
+        name: m.name,
+        quantity: m.quantity,
+        calories: m.calories,
+        protein_grams: m.proteinGrams,
+      })),
+    );
+    if (error) throw new Error(`Saved meals sync failed: ${error.message}`);
+  }
+
+  if (bodyWeights.length > 0) {
+    const { error } = await client.from('body_weights').upsert(
+      bodyWeights.map((b) => ({
+        id: bwId(b),
+        user_id: userId,
+        date: b.date,
+        weight: b.weight,
+      })),
+    );
+    if (error) throw new Error(`Body weights sync failed: ${error.message}`);
+  }
+
+  if (chatSessions.length > 0) {
+    const { error } = await client.from('chat_sessions').upsert(
+      chatSessions.map((c) => ({
+        id: c.id,
+        user_id: userId,
+        title: c.title,
+        provider: c.provider,
+        model: c.model,
+        messages: c.messages,
+        created_at: c.createdAt,
+        updated_at: c.updatedAt,
+      })),
+    );
+    if (error) throw new Error(`Chat sessions sync failed: ${error.message}`);
+  }
+}
+
+export async function pullCloudToLocal(client: SupabaseClient, userId: string): Promise<void> {
+  const [profRes, exRes, wsRes, feRes, smRes, bwRes, csRes] = await Promise.all([
+    client.from('profiles').select('*').eq('user_id', userId).maybeSingle(),
+    client.from('exercises').select('*').eq('user_id', userId),
+    client.from('workout_sets').select('*').eq('user_id', userId),
+    client.from('food_entries').select('*').eq('user_id', userId),
+    client.from('saved_meals').select('*').eq('user_id', userId),
+    client.from('body_weights').select('*').eq('user_id', userId),
+    client.from('chat_sessions').select('*').eq('user_id', userId),
+  ]);
+
+  for (const r of [profRes, exRes, wsRes, feRes, smRes, bwRes, csRes]) {
+    if (r.error) throw new Error(`Cloud pull failed: ${r.error.message}`);
+  }
+
+  await db.transaction(
+    'rw',
+    [db.profile, db.exercises, db.workoutSets, db.foodEntries, db.savedMeals, db.bodyWeights, db.chatSessions],
+    async () => {
+      if (profRes.data) {
+        const p = profRes.data;
+        const local: Profile = {
+          id: 'me',
+          name: p.name ?? '',
+          heightCm: Number(p.height_cm ?? 170),
+          weightKg: Number(p.weight_kg ?? 70),
+          age: Number(p.age ?? 24),
+          sex: p.sex ?? 'male',
+          goal: p.goal ?? 'general fitness',
+          experience: p.experience ?? 'beginner',
+          medicalIssues: p.medical_issues ?? '',
+          injuries: p.injuries ?? '',
+          diet: p.diet ?? 'non-veg',
+          allergies: p.allergies ?? '',
+          daysPerWeek: Number(p.days_per_week ?? 3),
+          timePerSession: Number(p.time_per_session ?? 60),
+          availableEquipment: Array.isArray(p.available_equipment) ? p.available_equipment : [],
+          unit: p.unit ?? 'kg',
+          calorieTarget: Number(p.calorie_target ?? 2200),
+          proteinTarget: Number(p.protein_target ?? 110),
+          routine: Array.isArray(p.routine) ? p.routine : [],
+          updatedAt: p.updated_at ?? new Date().toISOString(),
+        };
+        await db.profile.put(local);
+      }
+
+      if (exRes.data && exRes.data.length > 0) {
+        const mapped: Exercise[] = exRes.data.map((e) => ({
+          id: e.id,
+          name: e.name,
+          muscleGroup: e.muscle_group,
+          equipment: e.equipment,
+          isCustom: Boolean(e.is_custom),
+        }));
+        await db.exercises.bulkPut(mapped);
+      }
+
+      if (wsRes.data && wsRes.data.length > 0) {
+        await db.workoutSets.clear();
+        await db.workoutSets.bulkAdd(
+          wsRes.data.map((s) => ({
+            date: s.date,
+            exerciseId: s.exercise_id,
+            setNumber: Number(s.set_number),
+            reps: Number(s.reps),
+            weight: Number(s.weight),
+            isWarmup: Boolean(s.is_warmup),
+            notes: s.notes ?? '',
+            createdAt: s.created_at ?? '',
+          })),
+        );
+      }
+
+      if (feRes.data && feRes.data.length > 0) {
+        await db.foodEntries.clear();
+        await db.foodEntries.bulkAdd(
+          feRes.data.map((f) => ({
+            date: f.date,
+            food: f.food,
+            quantity: f.quantity ?? '1 serving',
+            calories: Number(f.calories),
+            proteinGrams: Number(f.protein_grams),
+            createdAt: f.created_at ?? '',
+          })),
+        );
+      }
+
+      if (smRes.data && smRes.data.length > 0) {
+        await db.savedMeals.clear();
+        await db.savedMeals.bulkAdd(
+          smRes.data.map((m) => ({
+            name: m.name,
+            quantity: m.quantity ?? '1 serving',
+            calories: Number(m.calories),
+            proteinGrams: Number(m.protein_grams),
+          })),
+        );
+      }
+
+      if (bwRes.data && bwRes.data.length > 0) {
+        await db.bodyWeights.clear();
+        await db.bodyWeights.bulkAdd(
+          bwRes.data.map((b) => ({
+            date: b.date,
+            weight: Number(b.weight),
+          })),
+        );
+      }
+
+      if (csRes.data && csRes.data.length > 0) {
+        const mapped: ChatSession[] = csRes.data.map((c) => ({
+          id: c.id,
+          title: c.title,
+          provider: c.provider,
+          model: c.model,
+          messages: Array.isArray(c.messages) ? c.messages : [],
+          createdAt: c.created_at,
+          updatedAt: c.updated_at,
+        }));
+        await db.chatSessions.bulkPut(mapped);
+      }
+    },
+  );
+}
+
+export async function syncWithCloud(client: SupabaseClient, userId: string): Promise<void> {
+  await pushLocalToCloud(client, userId);
+  await pullCloudToLocal(client, userId);
+}

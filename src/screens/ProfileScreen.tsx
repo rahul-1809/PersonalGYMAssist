@@ -4,6 +4,7 @@ import { db } from '../db/database';
 import { exportBackup, importBackup } from '../db/backup';
 import { suggestTargets } from '../lib/targets';
 import { SafetyBanner } from '../components/SafetyBanner';
+import { CloudSyncCard } from '../components/CloudSyncCard';
 import type {
   BackupPayload,
   Diet,
@@ -382,6 +383,8 @@ export function ProfileScreen({ profile, onDataChanged }: ProfileScreenProps) {
 
         {status && <p className="text-center text-xs text-sky-300">{status}</p>}
       </form>
+
+      <CloudSyncCard onDataChanged={onDataChanged} />
 
       <section className="space-y-3 rounded-2xl border border-stone-800 bg-stone-900 p-4">
         <h2 className="font-heading text-base font-bold uppercase tracking-wide text-stone-300">Backup Data</h2>
