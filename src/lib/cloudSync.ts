@@ -10,12 +10,20 @@ import type {
   WorkoutSet,
 } from '../types';
 
+function dedupeById<T extends { id: string }>(rows: T[]): T[] {
+  const map = new Map<string, T>();
+  for (const row of rows) {
+    map.set(row.id, row);
+  }
+  return Array.from(map.values());
+}
+
 function wsId(s: WorkoutSet): string {
-  return `ws-${s.date}-${s.exerciseId}-${s.setNumber}-${s.createdAt || s.id || 0}`;
+  return `ws-${s.date}-${s.exerciseId}-${s.setNumber}-${s.reps}-${s.weight}-${s.createdAt || s.id || 0}`;
 }
 
 function feId(f: FoodEntry): string {
-  return `fe-${f.date}-${f.createdAt || f.id || f.food}`;
+  return `fe-${f.date}-${f.food.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-${f.createdAt || f.id || 0}`;
 }
 
 function smId(m: SavedMeal): string {
@@ -23,7 +31,7 @@ function smId(m: SavedMeal): string {
 }
 
 function bwId(b: BodyWeightEntry): string {
-  return `bw-${b.date}-${b.id ?? b.weight}`;
+  return `bw-${b.date}-${b.weight}-${b.id ?? 0}`;
 }
 
 export async function pushLocalToCloud(client: SupabaseClient, userId: string): Promise<void> {
@@ -80,7 +88,7 @@ export async function pushLocalToCloud(client: SupabaseClient, userId: string): 
   }
 
   if (workoutSets.length > 0) {
-    const { error } = await client.from('workout_sets').upsert(
+    const rows = dedupeById(
       workoutSets.map((s) => ({
         id: wsId(s),
         user_id: userId,
@@ -94,11 +102,12 @@ export async function pushLocalToCloud(client: SupabaseClient, userId: string): 
         created_at: s.createdAt || new Date().toISOString(),
       })),
     );
+    const { error } = await client.from('workout_sets').upsert(rows);
     if (error) throw new Error(`Workout sets sync failed: ${error.message}`);
   }
 
   if (foodEntries.length > 0) {
-    const { error } = await client.from('food_entries').upsert(
+    const rows = dedupeById(
       foodEntries.map((f) => ({
         id: feId(f),
         user_id: userId,
@@ -110,11 +119,12 @@ export async function pushLocalToCloud(client: SupabaseClient, userId: string): 
         created_at: f.createdAt || new Date().toISOString(),
       })),
     );
+    const { error } = await client.from('food_entries').upsert(rows);
     if (error) throw new Error(`Food sync failed: ${error.message}`);
   }
 
   if (savedMeals.length > 0) {
-    const { error } = await client.from('saved_meals').upsert(
+    const rows = dedupeById(
       savedMeals.map((m) => ({
         id: smId(m),
         user_id: userId,
@@ -124,11 +134,12 @@ export async function pushLocalToCloud(client: SupabaseClient, userId: string): 
         protein_grams: m.proteinGrams,
       })),
     );
+    const { error } = await client.from('saved_meals').upsert(rows);
     if (error) throw new Error(`Saved meals sync failed: ${error.message}`);
   }
 
   if (bodyWeights.length > 0) {
-    const { error } = await client.from('body_weights').upsert(
+    const rows = dedupeById(
       bodyWeights.map((b) => ({
         id: bwId(b),
         user_id: userId,
@@ -136,11 +147,12 @@ export async function pushLocalToCloud(client: SupabaseClient, userId: string): 
         weight: b.weight,
       })),
     );
+    const { error } = await client.from('body_weights').upsert(rows);
     if (error) throw new Error(`Body weights sync failed: ${error.message}`);
   }
 
   if (chatSessions.length > 0) {
-    const { error } = await client.from('chat_sessions').upsert(
+    const rows = dedupeById(
       chatSessions.map((c) => ({
         id: c.id,
         user_id: userId,
@@ -152,6 +164,7 @@ export async function pushLocalToCloud(client: SupabaseClient, userId: string): 
         updated_at: c.updatedAt,
       })),
     );
+    const { error } = await client.from('chat_sessions').upsert(rows);
     if (error) throw new Error(`Chat sessions sync failed: ${error.message}`);
   }
 }
