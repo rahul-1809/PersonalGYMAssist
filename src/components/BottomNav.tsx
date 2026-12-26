@@ -1,4 +1,4 @@
-import { CalendarCheck, Dumbbell, LineChart, MessageSquare, User, Flame } from 'lucide-react';
+import { CalendarCheck, Dumbbell, LineChart, MessageSquare, User } from 'lucide-react';
 
 export type ScreenId = 'today' | 'log' | 'progress' | 'ask' | 'profile';
 
@@ -24,9 +24,11 @@ export function BottomNav({ active, onChange }: BottomNavProps) {
         className="fixed inset-y-0 left-0 z-20 hidden w-56 flex-col border-r border-stone-800 bg-stone-950 p-4 md:flex"
       >
         <div className="mb-6 flex items-center gap-2.5 px-2 pt-1">
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-orange-500 text-stone-950">
-            <Flame className="h-5 w-5" />
-          </div>
+          <img
+            src="/pwa-192x192.png"
+            alt="My Gym App logo"
+            className="h-9 w-9 rounded-xl border border-stone-800 object-cover"
+          />
           <div>
             <p className="font-heading text-lg font-bold uppercase leading-none tracking-wide text-stone-50">
               My Gym App
