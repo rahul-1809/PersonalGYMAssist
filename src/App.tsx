@@ -1,8 +1,10 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { db, ensureSeeded } from './db/database';
 import { getTodayISO } from './lib/dates';
 import { analyzeFeedback } from './lib/feedback';
 import { computeStreaks } from './lib/streak';
+import { supabase } from './lib/supabase';
+import { pushLocalToCloud, syncWithCloud } from './lib/cloudSync';
 import { BottomNav, type ScreenId } from './components/BottomNav';
 import { TodayScreen } from './screens/TodayScreen';
 import { LogScreen, type LogTab } from './screens/LogScreen';
@@ -22,8 +24,10 @@ export function App() {
   const [foodEntries, setFoodEntries] = useState<FoodEntry[]>([]);
   const [savedMeals, setSavedMeals] = useState<SavedMeal[]>([]);
   const [bodyWeights, setBodyWeights] = useState<BodyWeightEntry[]>([]);
+  const cloudUserIdRef = useRef<string | null>(null);
+  const pushTimerRef = useRef<number | null>(null);
 
-  const reload = useCallback(async () => {
+  const reloadLocal = useCallback(async () => {
     const [p, ex, ws, fe, sm, bw] = await Promise.all([
       db.profile.get('me'),
       db.exercises.toArray(),
@@ -40,13 +44,56 @@ export function App() {
     setBodyWeights(bw);
   }, []);
 
+  const reload = useCallback(async () => {
+    await reloadLocal();
+    const uid = cloudUserIdRef.current;
+    if (supabase && uid) {
+      if (pushTimerRef.current) window.clearTimeout(pushTimerRef.current);
+      pushTimerRef.current = window.setTimeout(() => {
+        if (supabase && cloudUserIdRef.current) {
+          void pushLocalToCloud(supabase, cloudUserIdRef.current).catch(() => {});
+        }
+      }, 1500);
+    }
+  }, [reloadLocal]);
+
   useEffect(() => {
     void (async () => {
       await ensureSeeded();
-      await reload();
+      await reloadLocal();
       setReady(true);
+
+      if (supabase) {
+        const { data } = await supabase.auth.getUser();
+        const uid = data.user?.id ?? null;
+        cloudUserIdRef.current = uid;
+        if (uid) {
+          try {
+            await syncWithCloud(supabase, uid);
+            await reloadLocal();
+          } catch {
+            // keep local data working seamlessly offline
+          }
+        }
+      }
     })();
-  }, [reload]);
+
+    if (!supabase) return;
+    const { data: sub } = supabase.auth.onAuthStateChange((_event, session) => {
+      const uid = session?.user?.id ?? null;
+      const changed = uid !== cloudUserIdRef.current;
+      cloudUserIdRef.current = uid;
+      if (supabase && uid && changed) {
+        void syncWithCloud(supabase, uid)
+          .then(() => reloadLocal())
+          .catch(() => {});
+      }
+    });
+    return () => {
+      sub.subscription.unsubscribe();
+      if (pushTimerRef.current) window.clearTimeout(pushTimerRef.current);
+    };
+  }, [reloadLocal]);
 
   const today = getTodayISO();
 
