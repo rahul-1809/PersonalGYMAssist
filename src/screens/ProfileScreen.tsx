@@ -327,7 +327,7 @@ export function ProfileScreen({ profile, onDataChanged }: ProfileScreenProps) {
               value={form.medicalIssues}
               onChange={(e) => updateField('medicalIssues', e.target.value)}
               placeholder="Any conditions to keep in mind"
-              className="mt-1 w-full rounded-lg border border-stone-700 bg-stone-950 px-3 py-2 text-stone-100"
+              className="mt-1 w-full resize-none rounded-lg border border-stone-700 bg-stone-950 px-3 py-2 text-stone-100"
             />
           </label>
           <label className="block text-sm">
@@ -337,7 +337,7 @@ export function ProfileScreen({ profile, onDataChanged }: ProfileScreenProps) {
               value={form.injuries}
               onChange={(e) => updateField('injuries', e.target.value)}
               placeholder="Past or current injuries (e.g. left knee, shoulder)"
-              className="mt-1 w-full rounded-lg border border-stone-700 bg-stone-950 px-3 py-2 text-stone-100"
+              className="mt-1 w-full resize-none rounded-lg border border-stone-700 bg-stone-950 px-3 py-2 text-stone-100"
             />
           </label>
           <div className="grid grid-cols-2 items-start gap-2">

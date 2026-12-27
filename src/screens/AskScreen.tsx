@@ -559,7 +559,7 @@ export function AskScreen({
                 onChange={(e) => setQuestion(e.target.value)}
                 aria-label="Ask a question"
                 placeholder="Ask a question about your training or food..."
-                className="w-full rounded-xl border border-stone-700 bg-stone-950 px-3 py-2 text-sm text-stone-100"
+                className="w-full resize-none rounded-xl border border-stone-700 bg-stone-950 px-3 py-2 text-sm text-stone-100"
               />
               <button
                 type="submit"
