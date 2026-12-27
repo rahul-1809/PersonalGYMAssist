@@ -1,8 +1,13 @@
 import { useState } from 'react';
-import { Copy, Plus, Trash2 } from 'lucide-react';
+import { Copy, Plus, Sparkles, Trash2 } from 'lucide-react';
 import { db } from '../db/database';
 import { getTodayISO } from '../lib/dates';
 import { calculateDailyTotals, cloneFoodEntriesForDate, getPreviousDate } from '../lib/food';
+import {
+  estimateFoodLocally,
+  estimateFoodWithAi,
+  loadSavedAiConfig,
+} from '../lib/nutritionEstimate';
 import { formatLastSessionSummary, getLastSessionSets } from '../lib/workouts';
 import { RoutineScreen } from './RoutineScreen';
 import { RestTimer } from '../components/RestTimer';
@@ -51,6 +56,7 @@ export function LogScreen({
   const [protein, setProtein] = useState<string>('');
   const [saveAsMeal, setSaveAsMeal] = useState<boolean>(false);
   const [foodMessage, setFoodMessage] = useState<string>('');
+  const [estimating, setEstimating] = useState<boolean>(false);
 
   const unit = profile?.unit ?? 'kg';
   const exById = new Map(exercises.map((e) => [e.id, e]));
@@ -111,6 +117,44 @@ export function LogScreen({
     setNewExName('');
     setShowCustomEx(false);
     await onDataChanged();
+  }
+
+  async function handleEstimateFood() {
+    const trimmed = food.trim();
+    if (!trimmed) {
+      setFoodMessage('Type a food name first (e.g. black channa).');
+      return;
+    }
+    setEstimating(true);
+    setFoodMessage('');
+
+    const aiConfig = loadSavedAiConfig();
+    if (aiConfig) {
+      try {
+        const est = await estimateFoodWithAi(aiConfig, trimmed, quantity);
+        setCalories(String(est.calories));
+        setProtein(String(est.proteinGrams));
+        setFoodMessage(est.note);
+        setEstimating(false);
+        return;
+      } catch {
+        // Fall back smoothly to built-in local table
+      }
+    }
+
+    const local = estimateFoodLocally(trimmed, quantity);
+    if (local) {
+      setCalories(String(local.calories));
+      setProtein(String(local.proteinGrams));
+      setFoodMessage(local.note);
+    } else {
+      setFoodMessage(
+        aiConfig
+          ? 'Could not estimate automatically. Enter calories and protein manually.'
+          : 'No quick match found. Add an API key in Ask → Settings for AI estimates, or enter values manually.',
+      );
+    }
+    setEstimating(false);
   }
 
   async function handleAddFood(e: React.FormEvent) {
@@ -468,6 +512,18 @@ export function LogScreen({
                   className="mt-1 w-full rounded-lg border border-stone-700 bg-stone-950 px-3 py-2 text-stone-100"
                 />
               </label>
+            </div>
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs text-stone-400">Not sure of macros?</span>
+              <button
+                type="button"
+                disabled={estimating}
+                onClick={handleEstimateFood}
+                className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-sky-400/40 bg-sky-500/15 px-3 py-1 text-xs font-semibold text-sky-300 transition hover:bg-sky-500/20 disabled:opacity-60"
+              >
+                <Sparkles className="h-3.5 w-3.5" />
+                {estimating ? 'Estimating...' : 'Estimate kcal & protein'}
+              </button>
             </div>
             <div className="grid grid-cols-2 gap-2">
               <label className="text-sm">

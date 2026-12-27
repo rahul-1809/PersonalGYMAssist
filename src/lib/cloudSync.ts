@@ -298,3 +298,34 @@ export async function syncWithCloud(client: SupabaseClient, userId: string): Pro
   await pushLocalToCloud(client, userId);
   await pullCloudToLocal(client, userId);
 }
+
+export async function clearAllLocalLogs(includeProfile = false): Promise<void> {
+  await db.transaction(
+    'rw',
+    [db.profile, db.workoutSets, db.foodEntries, db.savedMeals, db.bodyWeights, db.chatSessions],
+    async () => {
+      await Promise.all([
+        db.workoutSets.clear(),
+        db.foodEntries.clear(),
+        db.savedMeals.clear(),
+        db.bodyWeights.clear(),
+        db.chatSessions.clear(),
+        includeProfile ? db.profile.clear() : Promise.resolve(),
+      ]);
+    },
+  );
+}
+
+export async function clearCloudLogs(
+  client: SupabaseClient,
+  userId: string,
+  includeProfile = false,
+): Promise<void> {
+  const tables = ['workout_sets', 'food_entries', 'saved_meals', 'body_weights', 'chat_sessions'];
+  if (includeProfile) tables.push('profiles');
+
+  for (const table of tables) {
+    const { error } = await client.from(table).delete().eq('user_id', userId);
+    if (error) throw new Error(`Failed clearing ${table}: ${error.message}`);
+  }
+}

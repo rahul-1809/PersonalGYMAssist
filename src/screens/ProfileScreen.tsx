@@ -1,7 +1,9 @@
 import { useState, useRef } from 'react';
-import { Download, Sparkles, Upload } from 'lucide-react';
+import { Download, Sparkles, Trash2, Upload } from 'lucide-react';
 import { db } from '../db/database';
 import { exportBackup, importBackup } from '../db/backup';
+import { supabase } from '../lib/supabase';
+import { clearAllLocalLogs, clearCloudLogs } from '../lib/cloudSync';
 import { suggestTargets } from '../lib/targets';
 import { SafetyBanner } from '../components/SafetyBanner';
 import { CloudSyncCard } from '../components/CloudSyncCard';
@@ -51,6 +53,9 @@ interface ProfileScreenProps {
 export function ProfileScreen({ profile, onDataChanged }: ProfileScreenProps) {
   const [form, setForm] = useState<Profile>(() => profile ?? defaultProfile());
   const [status, setStatus] = useState<string>('');
+  const [confirmClear, setConfirmClear] = useState<boolean>(false);
+  const [clearProfileToo, setClearProfileToo] = useState<boolean>(false);
+  const [clearing, setClearing] = useState<boolean>(false);
   const fileRef = useRef<HTMLInputElement>(null);
 
   function updateField<K extends keyof Profile>(key: K, value: Profile[K]) {
@@ -116,6 +121,30 @@ export function ProfileScreen({ profile, onDataChanged }: ProfileScreenProps) {
       setStatus(err instanceof Error ? err.message : 'Failed to import backup.');
     } finally {
       if (fileRef.current) fileRef.current.value = '';
+    }
+  }
+
+  async function handleClearAllLogs() {
+    setClearing(true);
+    try {
+      if (supabase) {
+        const { data } = await supabase.auth.getUser();
+        if (data.user) {
+          await clearCloudLogs(supabase, data.user.id, clearProfileToo);
+        }
+      }
+      await clearAllLocalLogs(clearProfileToo);
+      if (clearProfileToo) {
+        setForm(defaultProfile());
+      }
+      await onDataChanged();
+      setConfirmClear(false);
+      setClearProfileToo(false);
+      setStatus(clearProfileToo ? 'All logs and profile cleared.' : 'All workout, food, weight, and chat logs cleared.');
+    } catch (err) {
+      setStatus(err instanceof Error ? err.message : 'Failed to clear logs.');
+    } finally {
+      setClearing(false);
     }
   }
 
@@ -407,6 +436,63 @@ export function ProfileScreen({ profile, onDataChanged }: ProfileScreenProps) {
           </button>
           <input ref={fileRef} type="file" accept="application/json" onChange={handleImport} className="hidden" />
         </div>
+      </section>
+
+      <section className="space-y-3 rounded-2xl border border-rose-500/30 bg-rose-500/5 p-4">
+        <div className="flex items-center gap-1.5">
+          <Trash2 className="h-4 w-4 text-rose-400" />
+          <h2 className="font-heading text-base font-bold uppercase tracking-wide text-rose-300">
+            Clear All Logs
+          </h2>
+        </div>
+        <p className="text-xs text-stone-300">
+          Remove all workout sets, food entries, saved meals, body weights, and chat sessions (from this device and Supabase if signed in).
+        </p>
+
+        {!confirmClear ? (
+          <button
+            type="button"
+            onClick={() => setConfirmClear(true)}
+            className="min-h-[44px] w-full rounded-lg border border-rose-500/40 bg-rose-500/15 px-3 py-2 text-xs font-semibold text-rose-200 hover:bg-rose-500/25"
+          >
+            Delete all logs
+          </button>
+        ) : (
+          <div className="space-y-2.5 rounded-xl border border-rose-500/40 bg-stone-950 p-3">
+            <p className="text-xs font-semibold text-rose-200">
+              This cannot be undone. Are you sure?
+            </p>
+            <label className="flex items-center gap-2 text-xs text-stone-300">
+              <input
+                type="checkbox"
+                checked={clearProfileToo}
+                onChange={(e) => setClearProfileToo(e.target.checked)}
+              />
+              Also reset profile &amp; routine
+            </label>
+            <div className="flex gap-2">
+              <button
+                type="button"
+                disabled={clearing}
+                onClick={handleClearAllLogs}
+                className="min-h-[44px] flex-1 rounded-lg bg-rose-500 px-3 text-xs font-bold text-stone-950 hover:bg-rose-400 disabled:opacity-60"
+              >
+                {clearing ? 'Deleting...' : 'Yes, delete all'}
+              </button>
+              <button
+                type="button"
+                disabled={clearing}
+                onClick={() => {
+                  setConfirmClear(false);
+                  setClearProfileToo(false);
+                }}
+                className="min-h-[44px] flex-1 rounded-lg border border-stone-700 px-3 text-xs font-medium text-stone-200 hover:bg-stone-800"
+              >
+                Cancel
+              </button>
+            </div>
+          </div>
+        )}
       </section>
     </div>
   );
