@@ -8,8 +8,8 @@ export default defineConfig({
     VitePWA({
       registerType: 'autoUpdate',
       manifest: {
-        name: 'My Gym App',
-        short_name: 'Gym App',
+        name: 'GYM Assist',
+        short_name: 'GYM Assist',
         description: 'Personal workout, food, progress, and feedback tracker',
         theme_color: '#1C1917',
         background_color: '#1C1917',

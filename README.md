@@ -1,4 +1,4 @@
-# My Gym App
+# GYM Assist
 
 A personal, mobile-first web app (PWA) to plan workouts, log sets and food, track progress and motivation streaks, and ask an AI model questions grounded in your own data. Single-user and local-first—all data stays on your device with JSON backup export/import.
 

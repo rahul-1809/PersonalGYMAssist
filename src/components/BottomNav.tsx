@@ -26,12 +26,12 @@ export function BottomNav({ active, onChange }: BottomNavProps) {
         <div className="mb-6 flex items-center gap-2.5 px-2 pt-1">
           <img
             src="/pwa-192x192.png"
-            alt="My Gym App logo"
+            alt="GYM Assist logo"
             className="h-9 w-9 rounded-xl border border-stone-800 object-cover"
           />
           <div>
             <p className="font-heading text-lg font-bold uppercase leading-none tracking-wide text-stone-50">
-              My Gym App
+              GYM Assist
             </p>
             <p className="mt-0.5 text-[11px] text-stone-400">Personal tracker</p>
           </div>

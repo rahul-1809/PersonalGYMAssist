@@ -124,7 +124,7 @@ export function App() {
   if (!ready) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-stone-950 text-sm text-stone-300">
-        Loading My Gym App...
+        Loading GYM Assist...
       </div>
     );
   }
