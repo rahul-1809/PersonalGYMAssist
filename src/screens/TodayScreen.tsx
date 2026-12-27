@@ -50,8 +50,19 @@ export function TodayScreen({
   const proLeft = proTarget > 0 ? Math.max(0, Math.round((proTarget - totals.proteinGrams) * 10) / 10) : 0;
 
   const routineDays = profile?.routine ?? [];
+  const weekdayNames = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
   const dayOfWeekIdx = new Date().getDay();
-  const plannedDay = routineDays.length > 0 ? routineDays[dayOfWeekIdx % routineDays.length] : null;
+  const todayWeekday = weekdayNames[dayOfWeekIdx];
+  const hasNamedWeekdays = routineDays.some((d) =>
+    weekdayNames.some((w) => d.name.toLowerCase().includes(w)),
+  );
+  const plannedDay =
+    routineDays.length === 0
+      ? null
+      : hasNamedWeekdays
+        ? routineDays.find((d) => d.name.toLowerCase().includes(todayWeekday)) ?? null
+        : routineDays[dayOfWeekIdx % routineDays.length];
+  const isScheduledRestDay = routineDays.length > 0 && hasNamedWeekdays && plannedDay === null;
   const goalDays = Math.max(1, profile?.daysPerWeek ?? 3);
   const workoutsLeft = Math.max(0, goalDays - streaks.workoutsThisWeek);
 
@@ -149,6 +160,20 @@ export function TodayScreen({
                 <ArrowRight className="h-4 w-4" />
               </button>
             </>
+          ) : isScheduledRestDay ? (
+            <EmptyState
+              title="Rest Day"
+              description="No workout scheduled today. Recover well, hit your protein target, and come back strong."
+              action={
+                <button
+                  type="button"
+                  onClick={() => onNavigate('log', 'workout')}
+                  className="min-h-[44px] rounded-xl border border-stone-700 bg-stone-950 px-5 py-2.5 text-xs font-semibold text-stone-200 hover:bg-stone-800"
+                >
+                  Log extra session
+                </button>
+              }
+            />
           ) : (
             <EmptyState
               title="No routine set up yet"
