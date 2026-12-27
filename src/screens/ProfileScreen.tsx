@@ -7,6 +7,7 @@ import { clearAllLocalLogs, clearCloudLogs } from '../lib/cloudSync';
 import { suggestTargets } from '../lib/targets';
 import { SafetyBanner } from '../components/SafetyBanner';
 import { CloudSyncCard } from '../components/CloudSyncCard';
+import { Toast, type ToastMessage } from '../components/Toast';
 import type {
   BackupPayload,
   Diet,
@@ -53,11 +54,16 @@ interface ProfileScreenProps {
 
 export function ProfileScreen({ profile, onDataChanged }: ProfileScreenProps) {
   const [form, setForm] = useState<Profile>(() => profile ?? defaultProfile());
-  const [status, setStatus] = useState<string>('');
+  const [errorText, setErrorText] = useState<string>('');
+  const [toast, setToast] = useState<ToastMessage | null>(null);
   const [confirmClear, setConfirmClear] = useState<boolean>(false);
   const [clearProfileToo, setClearProfileToo] = useState<boolean>(false);
   const [clearing, setClearing] = useState<boolean>(false);
   const fileRef = useRef<HTMLInputElement>(null);
+
+  function showToast(text: string, tone: 'success' | 'error' = 'success') {
+    setToast({ id: Date.now(), text, tone });
+  }
 
   function updateField<K extends keyof Profile>(key: K, value: Profile[K]) {
     setForm((prev) => ({ ...prev, [key]: value }));
@@ -83,16 +89,17 @@ export function ProfileScreen({ profile, onDataChanged }: ProfileScreenProps) {
     };
     await db.profile.put(record);
     await onDataChanged();
-    setStatus('Profile saved.');
+    setErrorText('');
+    showToast('Profile saved.');
   }
 
   function handleUseSuggestedTargets() {
     if (form.heightCm < 100 || form.heightCm > 250) {
-      setStatus('Check Height (cm) — enter a value between 100 and 250 cm before suggesting targets.');
+      setErrorText('Check Height (cm) — enter a value between 100 and 250 cm before suggesting targets.');
       return;
     }
     if (form.weightKg < 25 || form.weightKg > 300) {
-      setStatus('Check Weight — enter a realistic body weight before suggesting targets.');
+      setErrorText('Check Weight — enter a realistic body weight before suggesting targets.');
       return;
     }
     const suggested = suggestTargets(form);
@@ -101,7 +108,8 @@ export function ProfileScreen({ profile, onDataChanged }: ProfileScreenProps) {
       calorieTarget: suggested.calories,
       proteinTarget: suggested.proteinGrams,
     }));
-    setStatus(`Suggested targets applied: ${suggested.calories} kcal, ${suggested.proteinGrams}g protein. Click Save to keep.`);
+    setErrorText('');
+    showToast(`Suggested: ${suggested.calories} kcal, ${suggested.proteinGrams}g protein. Click Save to keep.`);
   }
 
   async function handleExport() {
@@ -113,7 +121,7 @@ export function ProfileScreen({ profile, onDataChanged }: ProfileScreenProps) {
     a.download = `my-gym-app-backup-${new Date().toISOString().slice(0, 10)}.json`;
     a.click();
     URL.revokeObjectURL(url);
-    setStatus('Backup downloaded.');
+    showToast('Backup downloaded.');
   }
 
   async function handleImport(e: React.ChangeEvent<HTMLInputElement>) {
@@ -125,9 +133,10 @@ export function ProfileScreen({ profile, onDataChanged }: ProfileScreenProps) {
       await onDataChanged();
       const refreshed = await db.profile.get('me');
       setForm(refreshed ?? defaultProfile());
-      setStatus('Backup restored.');
+      setErrorText('');
+      showToast('Backup restored.');
     } catch (err) {
-      setStatus(err instanceof Error ? err.message : 'Failed to import backup.');
+      showToast(err instanceof Error ? err.message : 'Failed to import backup.', 'error');
     } finally {
       if (fileRef.current) fileRef.current.value = '';
     }
@@ -149,9 +158,10 @@ export function ProfileScreen({ profile, onDataChanged }: ProfileScreenProps) {
       await onDataChanged();
       setConfirmClear(false);
       setClearProfileToo(false);
-      setStatus(clearProfileToo ? 'All logs and profile cleared.' : 'All workout, food, weight, and chat logs cleared.');
+      setErrorText('');
+      showToast(clearProfileToo ? 'All logs and profile cleared.' : 'All workout, food, weight, and chat logs cleared.');
     } catch (err) {
-      setStatus(err instanceof Error ? err.message : 'Failed to clear logs.');
+      showToast(err instanceof Error ? err.message : 'Failed to clear logs.', 'error');
     } finally {
       setClearing(false);
     }
@@ -430,7 +440,7 @@ export function ProfileScreen({ profile, onDataChanged }: ProfileScreenProps) {
           </div>
         </div>
 
-        <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-3">
+        <div className="space-y-2">
           <button
             type="submit"
             className="min-h-[44px] w-full rounded-xl bg-orange-500 px-6 py-3 text-sm font-bold text-stone-950 transition hover:bg-orange-400 sm:w-auto sm:min-w-[200px]"
@@ -438,9 +448,9 @@ export function ProfileScreen({ profile, onDataChanged }: ProfileScreenProps) {
             Save Profile
           </button>
 
-          {status && (
-            <p className="text-center text-xs font-medium text-sky-300 sm:text-left">
-              {status}
+          {errorText && (
+            <p role="alert" className="text-xs font-medium text-rose-300">
+              {errorText}
             </p>
           )}
         </div>
@@ -527,6 +537,8 @@ export function ProfileScreen({ profile, onDataChanged }: ProfileScreenProps) {
           </div>
         )}
       </section>
+
+      <Toast toast={toast} onDismiss={() => setToast(null)} />
     </div>
   );
 }
