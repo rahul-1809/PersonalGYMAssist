@@ -11,7 +11,7 @@ import { LogScreen, type LogTab } from './screens/LogScreen';
 import { ProgressScreen } from './screens/ProgressScreen';
 import { AskScreen } from './screens/AskScreen';
 import { ProfileScreen } from './screens/ProfileScreen';
-import type { BodyWeightEntry, Exercise, FoodEntry, Profile, SavedMeal, WorkoutSet } from './types';
+import type { BodyWeightEntry, Exercise, FoodEntry, Profile, SavedMeal, StepEntry, WorkoutSet } from './types';
 
 export function App() {
   const [screen, setScreen] = useState<ScreenId>('today');
@@ -24,17 +24,19 @@ export function App() {
   const [foodEntries, setFoodEntries] = useState<FoodEntry[]>([]);
   const [savedMeals, setSavedMeals] = useState<SavedMeal[]>([]);
   const [bodyWeights, setBodyWeights] = useState<BodyWeightEntry[]>([]);
+  const [stepLogs, setStepLogs] = useState<StepEntry[]>([]);
   const cloudUserIdRef = useRef<string | null>(null);
   const pushTimerRef = useRef<number | null>(null);
 
   const reloadLocal = useCallback(async () => {
-    const [p, ex, ws, fe, sm, bw] = await Promise.all([
+    const [p, ex, ws, fe, sm, bw, sl] = await Promise.all([
       db.profile.get('me'),
       db.exercises.toArray(),
       db.workoutSets.toArray(),
       db.foodEntries.toArray(),
       db.savedMeals.toArray(),
       db.bodyWeights.toArray(),
+      db.stepLogs.toArray(),
     ]);
     setProfile(p ?? null);
     setExercises(ex.sort((a, b) => a.name.localeCompare(b.name)));
@@ -42,6 +44,7 @@ export function App() {
     setFoodEntries(fe);
     setSavedMeals(sm);
     setBodyWeights(bw);
+    setStepLogs(sl);
   }, []);
 
   const reload = useCallback(async () => {
@@ -136,6 +139,7 @@ export function App() {
             exercises={exercises}
             workoutSets={workoutSets}
             foodEntries={foodEntries}
+            stepLogs={stepLogs}
             warnings={warnings}
             streaks={streaks}
             onNavigate={handleNavigate}
@@ -150,6 +154,7 @@ export function App() {
             workoutSets={workoutSets}
             foodEntries={foodEntries}
             savedMeals={savedMeals}
+            stepLogs={stepLogs}
             onDataChanged={reload}
             onGoToProfile={() => handleNavigate('profile')}
           />
@@ -161,6 +166,7 @@ export function App() {
             workoutSets={workoutSets}
             foodEntries={foodEntries}
             bodyWeights={bodyWeights}
+            stepLogs={stepLogs}
             warnings={warnings}
             streaks={streaks}
             onDataChanged={reload}
@@ -174,6 +180,7 @@ export function App() {
             foodEntries={foodEntries}
             savedMeals={savedMeals}
             bodyWeights={bodyWeights}
+            stepLogs={stepLogs}
             streaks={streaks}
             warnings={warnings}
           />

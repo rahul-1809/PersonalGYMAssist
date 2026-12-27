@@ -1,7 +1,8 @@
 import { useState } from 'react';
-import { Copy, Plus, Sparkles, Trash2 } from 'lucide-react';
+import { Footprints, Copy, Plus, Sparkles, Trash2 } from 'lucide-react';
 import { db } from '../db/database';
 import { getTodayISO } from '../lib/dates';
+import { supabase } from '../lib/supabase';
 import { calculateDailyTotals, cloneFoodEntriesForDate, getPreviousDate } from '../lib/food';
 import {
   estimateFoodLocally,
@@ -11,9 +12,9 @@ import {
 import { formatLastSessionSummary, getLastSessionSets } from '../lib/workouts';
 import { RoutineScreen } from './RoutineScreen';
 import { RestTimer } from '../components/RestTimer';
-import type { Exercise, FoodEntry, MuscleGroup, Profile, SavedMeal, WorkoutSet } from '../types';
+import type { Exercise, FoodEntry, MuscleGroup, Profile, SavedMeal, StepEntry, WorkoutSet } from '../types';
 
-export type LogTab = 'workout' | 'food' | 'routine';
+export type LogTab = 'workout' | 'food' | 'steps' | 'routine';
 
 interface LogScreenProps {
   initialTab?: LogTab;
@@ -22,6 +23,7 @@ interface LogScreenProps {
   workoutSets: WorkoutSet[];
   foodEntries: FoodEntry[];
   savedMeals: SavedMeal[];
+  stepLogs?: StepEntry[];
   onDataChanged: () => Promise<void>;
   onGoToProfile?: () => void;
 }
@@ -33,6 +35,7 @@ export function LogScreen({
   workoutSets,
   foodEntries,
   savedMeals,
+  stepLogs = [],
   onDataChanged,
   onGoToProfile = () => {},
 }: LogScreenProps) {
@@ -57,6 +60,15 @@ export function LogScreen({
   const [saveAsMeal, setSaveAsMeal] = useState<boolean>(false);
   const [foodMessage, setFoodMessage] = useState<string>('');
   const [estimating, setEstimating] = useState<boolean>(false);
+
+  // Steps form state
+  const existingStepsForDate = stepLogs.find((s) => s.date === date);
+  const [stepsInput, setStepsInput] = useState<string>(() =>
+    existingStepsForDate ? String(existingStepsForDate.steps) : '',
+  );
+  const [stepsMessage, setStepsMessage] = useState<string>('');
+  const stepTarget = profile?.stepTarget ?? 8000;
+  const sortedStepLogs = [...stepLogs].sort((a, b) => b.date.localeCompare(a.date));
 
   const unit = profile?.unit ?? 'kg';
   const exById = new Map(exercises.map((e) => [e.id, e]));
@@ -229,30 +241,68 @@ export function LogScreen({
     await onDataChanged();
   }
 
+  function handleDateChange(nextDate: string) {
+    setDate(nextDate);
+    setFoodMessage('');
+    setStepsMessage('');
+    const found = stepLogs.find((s) => s.date === nextDate);
+    setStepsInput(found ? String(found.steps) : '');
+  }
+
+  async function handleSaveSteps(e: React.FormEvent) {
+    e.preventDefault();
+    const num = Math.round(Number(stepsInput));
+    if (!date || !Number.isFinite(num) || num < 0) {
+      setStepsMessage('Enter a valid non-negative step count.');
+      return;
+    }
+    await db.stepLogs.put({
+      date,
+      steps: num,
+      updatedAt: new Date().toISOString(),
+    });
+    setStepsMessage(`Saved ${num.toLocaleString()} steps for ${date}.`);
+    await onDataChanged();
+  }
+
+  async function handleDeleteSteps(targetDate: string) {
+    await db.stepLogs.delete(targetDate);
+    if (supabase) {
+      try {
+        const { data } = await supabase.auth.getUser();
+        if (data.user) {
+          await supabase.from('step_logs').delete().eq('user_id', data.user.id).eq('date', targetDate);
+        }
+      } catch {
+        // local delete already succeeded
+      }
+    }
+    if (targetDate === date) setStepsInput('');
+    setStepsMessage(`Removed steps for ${targetDate}.`);
+    await onDataChanged();
+  }
+
   return (
     <div className="space-y-4 pb-8">
       <header className="flex items-center justify-between gap-3">
         <div>
           <h1 className="font-heading text-2xl font-bold uppercase tracking-wide text-stone-50">Log</h1>
-          <p className="text-xs text-stone-300">Track sets, food, and saved meals.</p>
+          <p className="text-xs text-stone-300">Track sets, food, steps, and saved meals.</p>
         </div>
         <input
           type="date"
           value={date}
-          onChange={(e) => {
-            setDate(e.target.value);
-            setFoodMessage('');
-          }}
+          onChange={(e) => handleDateChange(e.target.value)}
           aria-label="Log date"
           className="rounded-lg border border-stone-700 bg-stone-900 px-2.5 py-1.5 text-xs text-stone-100"
         />
       </header>
 
-      <div className="grid grid-cols-3 gap-1.5 rounded-xl border border-stone-800 bg-stone-900 p-1">
+      <div className="grid grid-cols-4 gap-1.5 rounded-xl border border-stone-800 bg-stone-900 p-1">
         <button
           type="button"
           onClick={() => setTab('workout')}
-          className={`min-h-[44px] rounded-lg py-2 text-sm font-bold tracking-wide transition ${
+          className={`min-h-[44px] rounded-lg py-2 text-xs font-bold tracking-wide transition sm:text-sm ${
             tab === 'workout' ? 'bg-orange-500 text-stone-950' : 'text-stone-200 hover:bg-stone-800'
           }`}
         >
@@ -261,7 +311,7 @@ export function LogScreen({
         <button
           type="button"
           onClick={() => setTab('food')}
-          className={`min-h-[44px] rounded-lg py-2 text-sm font-bold tracking-wide transition ${
+          className={`min-h-[44px] rounded-lg py-2 text-xs font-bold tracking-wide transition sm:text-sm ${
             tab === 'food' ? 'bg-sky-400 text-stone-950' : 'text-stone-200 hover:bg-stone-800'
           }`}
         >
@@ -269,8 +319,17 @@ export function LogScreen({
         </button>
         <button
           type="button"
+          onClick={() => setTab('steps')}
+          className={`min-h-[44px] rounded-lg py-2 text-xs font-bold tracking-wide transition sm:text-sm ${
+            tab === 'steps' ? 'bg-orange-500 text-stone-950' : 'text-stone-200 hover:bg-stone-800'
+          }`}
+        >
+          Steps
+        </button>
+        <button
+          type="button"
           onClick={() => setTab('routine')}
-          className={`min-h-[44px] rounded-lg py-2 text-sm font-bold tracking-wide transition ${
+          className={`min-h-[44px] rounded-lg py-2 text-xs font-bold tracking-wide transition sm:text-sm ${
             tab === 'routine' ? 'bg-orange-500 text-stone-950' : 'text-stone-200 hover:bg-stone-800'
           }`}
         >
@@ -278,7 +337,147 @@ export function LogScreen({
         </button>
       </div>
 
-      {tab === 'routine' ? (
+      {tab === 'steps' ? (
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+          <form
+            onSubmit={handleSaveSteps}
+            className="space-y-4 rounded-2xl border border-stone-800 bg-stone-900 p-4"
+          >
+            <div className="flex items-center justify-between">
+              <h2 className="flex items-center gap-2 font-heading text-base font-bold uppercase tracking-wide text-stone-200">
+                <Footprints className="h-4 w-4 text-orange-400" />
+                Log Steps
+              </h2>
+              <span className="text-xs text-stone-400">
+                Goal: {stepTarget.toLocaleString()}
+              </span>
+            </div>
+
+            <label className="block text-sm">
+              <span className="block text-xs font-medium text-stone-300">Date (any day)</span>
+              <input
+                type="date"
+                value={date}
+                onChange={(e) => handleDateChange(e.target.value)}
+                className="mt-1 w-full rounded-lg border border-stone-700 bg-stone-950 px-3 py-2 text-stone-100"
+              />
+            </label>
+
+            <label className="block text-sm">
+              <span className="block text-xs font-medium text-stone-300">Step count</span>
+              <input
+                type="number"
+                min={0}
+                step={1}
+                inputMode="numeric"
+                value={stepsInput}
+                onChange={(e) => setStepsInput(e.target.value)}
+                placeholder="e.g. 8500"
+                className="mt-1 w-full rounded-lg border border-stone-700 bg-stone-950 px-3 py-2 text-stone-100"
+              />
+            </label>
+
+            <div className="flex flex-wrap gap-2">
+              {[1000, 2000, 5000].map((inc) => (
+                <button
+                  key={inc}
+                  type="button"
+                  onClick={() => {
+                    const current = Number(stepsInput) || 0;
+                    setStepsInput(String(current + inc));
+                  }}
+                  className="rounded-lg border border-stone-700 bg-stone-950 px-3 py-1.5 text-xs font-semibold text-stone-200 hover:bg-stone-800"
+                >
+                  +{inc.toLocaleString()}
+                </button>
+              ))}
+              <button
+                type="button"
+                onClick={() => setStepsInput('')}
+                className="rounded-lg border border-stone-700 bg-stone-950 px-3 py-1.5 text-xs font-semibold text-stone-400 hover:bg-stone-800"
+              >
+                Clear
+              </button>
+            </div>
+
+            <button
+              type="submit"
+              className="flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-xl bg-orange-500 py-2.5 text-sm font-bold text-stone-950 transition hover:bg-orange-400"
+            >
+              <Plus className="h-4 w-4" />
+              {existingStepsForDate ? `Update steps for ${date}` : `Save steps for ${date}`}
+            </button>
+
+            {stepsMessage && (
+              <p className="text-center text-xs text-sky-300">{stepsMessage}</p>
+            )}
+          </form>
+
+          <section className="space-y-3 rounded-2xl border border-stone-800 bg-stone-900 p-4">
+            <h2 className="font-heading text-base font-bold uppercase tracking-wide text-stone-200">
+              Recent Step Logs
+            </h2>
+            {sortedStepLogs.length === 0 ? (
+              <p className="text-xs text-stone-400">
+                No steps logged yet. Pick any date and save your count whenever you want.
+              </p>
+            ) : (
+              <ul className="space-y-2">
+                {sortedStepLogs.slice(0, 14).map((entry) => {
+                  const pct =
+                    stepTarget > 0
+                      ? Math.min(100, Math.round((entry.steps / stepTarget) * 100))
+                      : 0;
+                  return (
+                    <li
+                      key={entry.date}
+                      className="rounded-xl border border-stone-800 bg-stone-950 px-3 py-2.5"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <button
+                          type="button"
+                          onClick={() => handleDateChange(entry.date)}
+                          className="text-left"
+                        >
+                          <p className="text-sm font-semibold text-stone-100">
+                            {entry.steps.toLocaleString()} steps
+                          </p>
+                          <p className="text-xs text-stone-400">
+                            {entry.date} · {pct}% of goal
+                          </p>
+                        </button>
+                        <div className="flex items-center gap-1">
+                          <button
+                            type="button"
+                            onClick={() => handleDateChange(entry.date)}
+                            className="rounded-lg border border-stone-700 px-2 py-1 text-xs text-stone-200 hover:bg-stone-800"
+                          >
+                            Edit
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteSteps(entry.date)}
+                            aria-label={`Delete steps for ${entry.date}`}
+                            className="rounded p-1.5 text-stone-500 hover:text-rose-400"
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </button>
+                        </div>
+                      </div>
+                      <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-stone-800">
+                        <div
+                          className="h-full rounded-full bg-orange-500 transition-all duration-300"
+                          style={{ width: `${pct}%` }}
+                        />
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </section>
+        </div>
+      ) : tab === 'routine' ? (
         <RoutineScreen
           profile={profile}
           exercises={exercises}

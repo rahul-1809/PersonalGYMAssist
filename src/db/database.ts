@@ -6,6 +6,7 @@ import type {
   FoodEntry,
   Profile,
   SavedMeal,
+  StepEntry,
   WorkoutSet,
 } from '../types';
 import { EXERCISE_SEED } from './exerciseSeed';
@@ -17,6 +18,7 @@ export class GymDatabase extends Dexie {
   foodEntries!: Table<FoodEntry, number>;
   savedMeals!: Table<SavedMeal, number>;
   bodyWeights!: Table<BodyWeightEntry, number>;
+  stepLogs!: Table<StepEntry, string>;
   chatSessions!: Table<ChatSession, string>;
 
   constructor() {
@@ -36,6 +38,16 @@ export class GymDatabase extends Dexie {
       foodEntries: '++id, date',
       savedMeals: '++id, name',
       bodyWeights: '++id, date',
+      chatSessions: 'id, updatedAt',
+    });
+    this.version(3).stores({
+      profile: 'id',
+      exercises: 'id, muscleGroup, equipment',
+      workoutSets: '++id, date, exerciseId, [date+exerciseId]',
+      foodEntries: '++id, date',
+      savedMeals: '++id, name',
+      bodyWeights: '++id, date',
+      stepLogs: 'date',
       chatSessions: 'id, updatedAt',
     });
   }

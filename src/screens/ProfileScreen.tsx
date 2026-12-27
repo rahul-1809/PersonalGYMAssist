@@ -40,6 +40,7 @@ function defaultProfile(): Profile {
     unit: 'kg',
     calorieTarget: 2200,
     proteinTarget: 110,
+    stepTarget: 8000,
     routine: [],
     updatedAt: new Date().toISOString(),
   };
@@ -379,7 +380,7 @@ export function ProfileScreen({ profile, onDataChanged }: ProfileScreenProps) {
               Use suggested
             </button>
           </div>
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
             <label className="block text-sm">
               <span className="text-stone-300">Calories (kcal)</span>
               <input
@@ -395,6 +396,17 @@ export function ProfileScreen({ profile, onDataChanged }: ProfileScreenProps) {
                 type="number"
                 value={form.proteinTarget}
                 onChange={(e) => updateField('proteinTarget', Number(e.target.value))}
+                className="mt-1 w-full rounded-lg border border-stone-700 bg-stone-950 px-3 py-2 text-stone-100"
+              />
+            </label>
+            <label className="block text-sm">
+              <span className="text-stone-300">Steps / day</span>
+              <input
+                type="number"
+                min={0}
+                step={500}
+                value={form.stepTarget ?? 8000}
+                onChange={(e) => updateField('stepTarget', Math.max(0, Number(e.target.value)))}
                 className="mt-1 w-full rounded-lg border border-stone-700 bg-stone-950 px-3 py-2 text-stone-100"
               />
             </label>

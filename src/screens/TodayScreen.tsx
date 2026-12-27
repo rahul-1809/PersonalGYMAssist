@@ -4,7 +4,7 @@ import { calculateDailyTotals } from '../lib/food';
 import { EmptyState } from '../components/EmptyState';
 import type { ScreenId } from '../components/BottomNav';
 import type { LogTab } from './LogScreen';
-import type { Exercise, FeedbackWarning, FoodEntry, Profile, StreakStats, WorkoutSet } from '../types';
+import type { Exercise, FeedbackWarning, FoodEntry, Profile, StepEntry, StreakStats, WorkoutSet } from '../types';
 
 const DAILY_QUOTES = [
   'Show up on the days you do not feel like it. Those are the days that build the habit.',
@@ -23,6 +23,7 @@ interface TodayScreenProps {
   exercises: Exercise[];
   workoutSets: WorkoutSet[];
   foodEntries: FoodEntry[];
+  stepLogs?: StepEntry[];
   warnings: FeedbackWarning[];
   streaks: StreakStats;
   onNavigate: (screen: ScreenId, logTab?: LogTab) => void;
@@ -33,6 +34,7 @@ export function TodayScreen({
   exercises,
   workoutSets,
   foodEntries,
+  stepLogs = [],
   warnings,
   streaks,
   onNavigate,
@@ -48,6 +50,11 @@ export function TodayScreen({
   const proPct = proTarget > 0 ? Math.min(100, Math.round((totals.proteinGrams / proTarget) * 100)) : 0;
   const calLeft = calTarget > 0 ? Math.max(0, calTarget - totals.calories) : 0;
   const proLeft = proTarget > 0 ? Math.max(0, Math.round((proTarget - totals.proteinGrams) * 10) / 10) : 0;
+
+  const todaySteps = stepLogs.find((s) => s.date === today)?.steps ?? 0;
+  const stepTarget = profile?.stepTarget ?? 8000;
+  const stepPct = stepTarget > 0 ? Math.min(100, Math.round((todaySteps / stepTarget) * 100)) : 0;
+  const stepsLeft = stepTarget > 0 ? Math.max(0, stepTarget - todaySteps) : 0;
 
   const routineDays = profile?.routine ?? [];
   const weekdayNames = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
@@ -285,6 +292,37 @@ export function TodayScreen({
                     {proLeft > 0 ? `${proLeft}g protein remaining` : 'Protein target hit'}
                   </p>
                 )}
+              </div>
+
+              <div className="border-t border-stone-800 pt-3">
+                <div className="flex items-center justify-between text-xs">
+                  <span className="font-medium text-stone-300">Steps</span>
+                  <div className="flex items-center gap-2">
+                    <span className="text-stone-100">
+                      {todaySteps.toLocaleString()} / {stepTarget.toLocaleString()}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => onNavigate('log', 'steps')}
+                      className="text-[11px] font-semibold text-orange-400 hover:text-orange-300"
+                    >
+                      Log steps
+                    </button>
+                  </div>
+                </div>
+                <div className="mt-1.5 h-2.5 overflow-hidden rounded-full bg-stone-950">
+                  <div
+                    className="h-full rounded-full bg-orange-400 transition-all duration-300"
+                    style={{ width: `${stepPct}%` }}
+                  />
+                </div>
+                <p className="mt-1 text-[11px] text-stone-400">
+                  {todaySteps === 0
+                    ? 'Not logged yet for today (log any day in Log → Steps)'
+                    : stepsLeft > 0
+                      ? `${stepsLeft.toLocaleString()} steps remaining`
+                      : 'Daily step goal hit'}
+                </p>
               </div>
             </div>
           </section>

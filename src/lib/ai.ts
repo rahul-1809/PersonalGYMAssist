@@ -7,6 +7,7 @@ import type {
   FoodEntry,
   Profile,
   SavedMeal,
+  StepEntry,
   StreakStats,
   WorkoutSet,
 } from '../types';
@@ -29,6 +30,7 @@ export interface AiContextInput {
   foodEntries: FoodEntry[];
   savedMeals?: SavedMeal[];
   bodyWeights: BodyWeightEntry[];
+  stepLogs?: StepEntry[];
   streaks?: StreakStats;
   warnings: FeedbackWarning[];
   today: string;
@@ -97,6 +99,7 @@ export function buildAiContext(input: AiContextInput): string {
     foodEntries,
     savedMeals = [],
     bodyWeights,
+    stepLogs = [],
     streaks,
     warnings,
     today,
@@ -188,6 +191,19 @@ export function buildAiContext(input: AiContextInput): string {
     const trend = computeWeightRollingAverage(bodyWeights, 7);
     const latest = trend[trend.length - 1];
     lines.push(`Latest body weight: ${latest.weight} ${unit} (${latest.date}, 7d avg: ${latest.avg} ${unit}).`);
+  }
+
+  const recentSteps = stepLogs
+    .filter((s) => s.date >= twoWeeksAgo && s.date <= today)
+    .sort((a, b) => a.date.localeCompare(b.date));
+  if (recentSteps.length > 0) {
+    const avgSteps = Math.round(recentSteps.reduce((sum, s) => sum + s.steps, 0) / recentSteps.length);
+    const target = profile?.stepTarget ?? 8000;
+    lines.push(`Steps avg (last 14d, ${recentSteps.length} logged days): ${avgSteps.toLocaleString()} / ${target.toLocaleString()} goal.`);
+    lines.push('Daily steps (last 14d):');
+    for (const s of recentSteps) {
+      lines.push(`- ${s.date}: ${s.steps.toLocaleString()} steps`);
+    }
   }
 
   return lines.join('\n');

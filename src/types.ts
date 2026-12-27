@@ -38,6 +38,7 @@ export interface Profile {
   unit: Unit;
   calorieTarget: number;
   proteinTarget: number;
+  stepTarget?: number;
   routine: RoutineDay[];
   updatedAt: string;
 }
@@ -86,6 +87,12 @@ export interface BodyWeightEntry {
   weight: number;
 }
 
+export interface StepEntry {
+  date: string; // YYYY-MM-DD (primary key - one entry per day)
+  steps: number;
+  updatedAt: string;
+}
+
 export interface FeedbackWarning {
   id: string;
   category: 'balance' | 'rest' | 'stall' | 'nutrition';
@@ -131,6 +138,7 @@ export interface BackupPayload {
     foodEntries: FoodEntry[];
     savedMeals: SavedMeal[];
     bodyWeights: BodyWeightEntry[];
+    stepLogs?: StepEntry[];
     chatSessions?: ChatSession[];
   };
 }

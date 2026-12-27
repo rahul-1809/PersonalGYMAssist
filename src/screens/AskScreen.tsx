@@ -27,6 +27,7 @@ import type {
   FoodEntry,
   Profile,
   SavedMeal,
+  StepEntry,
   StreakStats,
   WorkoutSet,
 } from '../types';
@@ -92,6 +93,7 @@ interface AskScreenProps {
   foodEntries: FoodEntry[];
   savedMeals?: SavedMeal[];
   bodyWeights: BodyWeightEntry[];
+  stepLogs?: StepEntry[];
   streaks?: StreakStats;
   warnings: FeedbackWarning[];
   fetchImpl?: typeof fetch;
@@ -104,6 +106,7 @@ export function AskScreen({
   foodEntries,
   savedMeals = [],
   bodyWeights,
+  stepLogs = [],
   streaks,
   warnings,
   fetchImpl,
@@ -221,6 +224,7 @@ export function AskScreen({
         foodEntries,
         savedMeals,
         bodyWeights,
+        stepLogs,
         streaks,
         warnings,
         today: getTodayISO(),

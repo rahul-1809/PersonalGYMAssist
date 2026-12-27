@@ -7,6 +7,7 @@ import type {
   FoodEntry,
   Profile,
   SavedMeal,
+  StepEntry,
   WorkoutSet,
 } from '../types';
 
@@ -34,8 +35,12 @@ function bwId(b: BodyWeightEntry): string {
   return `bw-${b.date}-${b.weight}-${b.id ?? 0}`;
 }
 
+function slId(userId: string, s: StepEntry): string {
+  return `sl-${userId}-${s.date}`;
+}
+
 export async function pushLocalToCloud(client: SupabaseClient, userId: string): Promise<void> {
-  const [profile, exercises, workoutSets, foodEntries, savedMeals, bodyWeights, chatSessions] =
+  const [profile, exercises, workoutSets, foodEntries, savedMeals, bodyWeights, stepLogs, chatSessions] =
     await Promise.all([
       db.profile.get('me'),
       db.exercises.toArray(),
@@ -43,6 +48,7 @@ export async function pushLocalToCloud(client: SupabaseClient, userId: string): 
       db.foodEntries.toArray(),
       db.savedMeals.toArray(),
       db.bodyWeights.toArray(),
+      db.stepLogs.toArray(),
       db.chatSessions.toArray(),
     ]);
 
@@ -66,6 +72,7 @@ export async function pushLocalToCloud(client: SupabaseClient, userId: string): 
       unit: profile.unit,
       calorie_target: profile.calorieTarget,
       protein_target: profile.proteinTarget,
+      step_target: profile.stepTarget ?? 8000,
       routine: profile.routine,
       updated_at: profile.updatedAt,
     });
@@ -151,6 +158,20 @@ export async function pushLocalToCloud(client: SupabaseClient, userId: string): 
     if (error) throw new Error(`Body weights sync failed: ${error.message}`);
   }
 
+  if (stepLogs.length > 0) {
+    const rows = dedupeById(
+      stepLogs.map((s) => ({
+        id: slId(userId, s),
+        user_id: userId,
+        date: s.date,
+        steps: s.steps,
+        updated_at: s.updatedAt || new Date().toISOString(),
+      })),
+    );
+    const { error } = await client.from('step_logs').upsert(rows);
+    if (error) throw new Error(`Step logs sync failed: ${error.message}`);
+  }
+
   if (chatSessions.length > 0) {
     const rows = dedupeById(
       chatSessions.map((c) => ({
@@ -192,23 +213,24 @@ export async function pullCloudToLocal(
   userId: string,
   clearEmptyTables = false,
 ): Promise<void> {
-  const [profRes, exRes, wsRes, feRes, smRes, bwRes, csRes] = await Promise.all([
+  const [profRes, exRes, wsRes, feRes, smRes, bwRes, slRes, csRes] = await Promise.all([
     client.from('profiles').select('*').eq('user_id', userId).maybeSingle(),
     client.from('exercises').select('*').eq('user_id', userId),
     client.from('workout_sets').select('*').eq('user_id', userId),
     client.from('food_entries').select('*').eq('user_id', userId),
     client.from('saved_meals').select('*').eq('user_id', userId),
     client.from('body_weights').select('*').eq('user_id', userId),
+    client.from('step_logs').select('*').eq('user_id', userId),
     client.from('chat_sessions').select('*').eq('user_id', userId),
   ]);
 
-  for (const r of [profRes, exRes, wsRes, feRes, smRes, bwRes, csRes]) {
+  for (const r of [profRes, exRes, wsRes, feRes, smRes, bwRes, slRes, csRes]) {
     if (r.error) throw new Error(`Cloud pull failed: ${r.error.message}`);
   }
 
   await db.transaction(
     'rw',
-    [db.profile, db.exercises, db.workoutSets, db.foodEntries, db.savedMeals, db.bodyWeights, db.chatSessions],
+    [db.profile, db.exercises, db.workoutSets, db.foodEntries, db.savedMeals, db.bodyWeights, db.stepLogs, db.chatSessions],
     async () => {
       if (profRes.data) {
         const p = profRes.data;
@@ -231,6 +253,7 @@ export async function pullCloudToLocal(
           unit: p.unit ?? 'kg',
           calorieTarget: Number(p.calorie_target ?? 2200),
           proteinTarget: Number(p.protein_target ?? 110),
+          stepTarget: Number(p.step_target ?? 8000),
           routine: Array.isArray(p.routine) ? p.routine : [],
           updatedAt: p.updated_at ?? new Date().toISOString(),
         };
@@ -310,6 +333,19 @@ export async function pullCloudToLocal(
         }
       }
 
+      if (slRes.data && (slRes.data.length > 0 || clearEmptyTables)) {
+        if (clearEmptyTables) await db.stepLogs.clear();
+        if (slRes.data.length > 0) {
+          await db.stepLogs.bulkPut(
+            slRes.data.map((s) => ({
+              date: s.date,
+              steps: Number(s.steps),
+              updatedAt: s.updated_at ?? new Date().toISOString(),
+            })),
+          );
+        }
+      }
+
       if (csRes.data && (csRes.data.length > 0 || clearEmptyTables)) {
         if (clearEmptyTables) await db.chatSessions.clear();
         if (csRes.data.length > 0) {
@@ -344,13 +380,14 @@ export async function syncWithCloud(client: SupabaseClient, userId: string): Pro
 export async function clearAllLocalLogs(includeProfile = false): Promise<void> {
   await db.transaction(
     'rw',
-    [db.profile, db.workoutSets, db.foodEntries, db.savedMeals, db.bodyWeights, db.chatSessions],
+    [db.profile, db.workoutSets, db.foodEntries, db.savedMeals, db.bodyWeights, db.stepLogs, db.chatSessions],
     async () => {
       await Promise.all([
         db.workoutSets.clear(),
         db.foodEntries.clear(),
         db.savedMeals.clear(),
         db.bodyWeights.clear(),
+        db.stepLogs.clear(),
         db.chatSessions.clear(),
         includeProfile ? db.profile.clear() : Promise.resolve(),
       ]);
@@ -363,7 +400,7 @@ export async function clearCloudLogs(
   userId: string,
   includeProfile = false,
 ): Promise<void> {
-  const tables = ['workout_sets', 'food_entries', 'saved_meals', 'body_weights', 'chat_sessions'];
+  const tables = ['workout_sets', 'food_entries', 'saved_meals', 'body_weights', 'step_logs', 'chat_sessions'];
   if (includeProfile) tables.push('profiles');
 
   for (const table of tables) {

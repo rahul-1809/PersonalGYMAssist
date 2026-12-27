@@ -23,6 +23,7 @@ import type {
   FeedbackWarning,
   FoodEntry,
   Profile,
+  StepEntry,
   StreakStats,
   WorkoutSet,
 } from '../types';
@@ -33,6 +34,7 @@ interface ProgressScreenProps {
   workoutSets: WorkoutSet[];
   foodEntries: FoodEntry[];
   bodyWeights: BodyWeightEntry[];
+  stepLogs?: StepEntry[];
   warnings: FeedbackWarning[];
   streaks: StreakStats;
   onDataChanged: () => Promise<void>;
@@ -44,6 +46,7 @@ export function ProgressScreen({
   workoutSets,
   foodEntries,
   bodyWeights,
+  stepLogs = [],
   warnings,
   streaks,
   onDataChanged,
@@ -84,6 +87,12 @@ export function ProgressScreen({
       const t = calculateDailyTotals(entries);
       return { date: date.slice(5), calories: t.calories, protein: t.proteinGrams };
     });
+
+  const stepTarget = profile?.stepTarget ?? 8000;
+  const stepsChartData = [...stepLogs]
+    .sort((a, b) => a.date.localeCompare(b.date))
+    .slice(-14)
+    .map((s) => ({ date: s.date.slice(5), steps: s.steps }));
 
   async function handleLogWeight(e: React.FormEvent) {
     e.preventDefault();
@@ -246,6 +255,31 @@ export function ProgressScreen({
                 </ResponsiveContainer>
               </div>
             </div>
+          </div>
+        )}
+      </section>
+
+      <section className="space-y-3 rounded-2xl border border-stone-800 bg-stone-900 p-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-sm font-semibold text-stone-200">Steps (Last 14 Logged Days)</h2>
+          <span className="text-xs text-stone-400">Goal: {stepTarget.toLocaleString()} / day</span>
+        </div>
+        {stepsChartData.length === 0 ? (
+          <p className="text-xs text-stone-500">Log your daily steps in Log → Steps to see your trend.</p>
+        ) : (
+          <div className="h-44 w-full">
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={stepsChartData}>
+                <CartesianGrid strokeDasharray="3 3" stroke="#292524" />
+                <XAxis dataKey="date" tick={{ fill: '#a8a29e', fontSize: 11 }} />
+                <YAxis tick={{ fill: '#a8a29e', fontSize: 11 }} />
+                <Tooltip contentStyle={{ backgroundColor: '#1c1917', borderColor: '#44403c' }} />
+                {stepTarget > 0 ? (
+                  <ReferenceLine y={stepTarget} stroke="#f59e0b" strokeDasharray="4 4" />
+                ) : null}
+                <Bar dataKey="steps" fill="#F97316" name="Steps" />
+              </BarChart>
+            </ResponsiveContainer>
           </div>
         )}
       </section>
