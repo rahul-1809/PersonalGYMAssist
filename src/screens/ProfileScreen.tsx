@@ -87,6 +87,14 @@ export function ProfileScreen({ profile, onDataChanged }: ProfileScreenProps) {
   }
 
   function handleUseSuggestedTargets() {
+    if (form.heightCm < 100 || form.heightCm > 250) {
+      setStatus('Check Height (cm) — enter a value between 100 and 250 cm before suggesting targets.');
+      return;
+    }
+    if (form.weightKg < 25 || form.weightKg > 300) {
+      setStatus('Check Weight — enter a realistic body weight before suggesting targets.');
+      return;
+    }
     const suggested = suggestTargets(form);
     setForm((prev) => ({
       ...prev,
@@ -181,6 +189,9 @@ export function ProfileScreen({ profile, onDataChanged }: ProfileScreenProps) {
               <span className="text-stone-300">Height (cm)</span>
               <input
                 type="number"
+                min={100}
+                max={250}
+                step="0.1"
                 value={form.heightCm}
                 onChange={(e) => updateField('heightCm', Number(e.target.value))}
                 className="mt-1 w-full rounded-lg border border-stone-700 bg-stone-950 px-3 py-2 text-stone-100"
@@ -190,6 +201,8 @@ export function ProfileScreen({ profile, onDataChanged }: ProfileScreenProps) {
               <span className="text-stone-300">Weight ({form.unit})</span>
               <input
                 type="number"
+                min={form.unit === 'lb' ? 55 : 25}
+                max={form.unit === 'lb' ? 660 : 300}
                 step="0.1"
                 value={
                   form.unit === 'lb'
@@ -208,6 +221,8 @@ export function ProfileScreen({ profile, onDataChanged }: ProfileScreenProps) {
               <span className="text-stone-300">Age</span>
               <input
                 type="number"
+                min={12}
+                max={100}
                 value={form.age}
                 onChange={(e) => updateField('age', Number(e.target.value))}
                 className="mt-1 w-full rounded-lg border border-stone-700 bg-stone-950 px-3 py-2 text-stone-100"

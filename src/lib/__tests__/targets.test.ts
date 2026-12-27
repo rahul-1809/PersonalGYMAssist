@@ -57,4 +57,19 @@ describe('suggestTargets', () => {
     expect(partial.calories).toBeGreaterThan(0);
     expect(partial.proteinGrams).toBeGreaterThan(0);
   });
+
+  it('test_suggestTargets_clamps_unrealistic_height_typos', () => {
+    const typo = suggestTargets({
+      ...baseProfile,
+      heightCm: 1773.7,
+      weightKg: 56,
+      age: 22,
+      daysPerWeek: 5,
+      goal: 'muscle gain',
+    });
+
+    expect(typo.calories).toBeLessThanOrEqual(6000);
+    expect(typo.calories).toBeGreaterThan(1200);
+    expect(typo.proteinGrams).toBe(101);
+  });
 });

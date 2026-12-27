@@ -1,9 +1,13 @@
 import type { Profile } from '../types';
 
+function clamp(value: number, min: number, max: number): number {
+  return Math.min(max, Math.max(min, value));
+}
+
 export function suggestTargets(profile: Profile): { calories: number; proteinGrams: number } {
-  const weightKg = profile.weightKg > 0 ? profile.weightKg : 70;
-  const heightCm = profile.heightCm > 0 ? profile.heightCm : 170;
-  const age = profile.age > 0 ? profile.age : 25;
+  const weightKg = profile.weightKg > 0 ? clamp(profile.weightKg, 25, 300) : 70;
+  const heightCm = profile.heightCm > 0 ? clamp(profile.heightCm, 100, 250) : 170;
+  const age = profile.age > 0 ? clamp(profile.age, 12, 100) : 25;
 
   const sexOffset = profile.sex === 'female' ? -161 : profile.sex === 'male' ? 5 : -78;
   const bmr = 10 * weightKg + 6.25 * heightCm - 5 * age + sexOffset;
@@ -22,7 +26,7 @@ export function suggestTargets(profile: Profile): { calories: number; proteinGra
           ? 100
           : 0;
 
-  const calories = Math.max(1200, Math.round((tdee + goalAdjustment) / 10) * 10);
+  const calories = clamp(Math.round((tdee + goalAdjustment) / 10) * 10, 1200, 6000);
   const proteinPerKg = profile.goal === 'general fitness' ? 1.4 : 1.8;
   const proteinGrams = Math.max(50, Math.round(weightKg * proteinPerKg));
 
