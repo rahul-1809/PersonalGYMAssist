@@ -169,7 +169,29 @@ export async function pushLocalToCloud(client: SupabaseClient, userId: string): 
   }
 }
 
-export async function pullCloudToLocal(client: SupabaseClient, userId: string): Promise<void> {
+const LAST_SYNC_KEY = 'my_gym_app_last_synced_at';
+
+export function hasSyncedBefore(): boolean {
+  try {
+    return Boolean(localStorage.getItem(LAST_SYNC_KEY));
+  } catch {
+    return false;
+  }
+}
+
+function markSynced(): void {
+  try {
+    localStorage.setItem(LAST_SYNC_KEY, new Date().toISOString());
+  } catch {
+    // ignore storage errors
+  }
+}
+
+export async function pullCloudToLocal(
+  client: SupabaseClient,
+  userId: string,
+  clearEmptyTables = false,
+): Promise<void> {
   const [profRes, exRes, wsRes, feRes, smRes, bwRes, csRes] = await Promise.all([
     client.from('profiles').select('*').eq('user_id', userId).maybeSingle(),
     client.from('exercises').select('*').eq('user_id', userId),
@@ -213,6 +235,8 @@ export async function pullCloudToLocal(client: SupabaseClient, userId: string): 
           updatedAt: p.updated_at ?? new Date().toISOString(),
         };
         await db.profile.put(local);
+      } else if (clearEmptyTables) {
+        await db.profile.clear();
       }
 
       if (exRes.data && exRes.data.length > 0) {
@@ -226,77 +250,95 @@ export async function pullCloudToLocal(client: SupabaseClient, userId: string): 
         await db.exercises.bulkPut(mapped);
       }
 
-      if (wsRes.data && wsRes.data.length > 0) {
+      if (wsRes.data && (wsRes.data.length > 0 || clearEmptyTables)) {
         await db.workoutSets.clear();
-        await db.workoutSets.bulkAdd(
-          wsRes.data.map((s) => ({
-            date: s.date,
-            exerciseId: s.exercise_id,
-            setNumber: Number(s.set_number),
-            reps: Number(s.reps),
-            weight: Number(s.weight),
-            isWarmup: Boolean(s.is_warmup),
-            notes: s.notes ?? '',
-            createdAt: s.created_at ?? '',
-          })),
-        );
+        if (wsRes.data.length > 0) {
+          await db.workoutSets.bulkAdd(
+            wsRes.data.map((s) => ({
+              date: s.date,
+              exerciseId: s.exercise_id,
+              setNumber: Number(s.set_number),
+              reps: Number(s.reps),
+              weight: Number(s.weight),
+              isWarmup: Boolean(s.is_warmup),
+              notes: s.notes ?? '',
+              createdAt: s.created_at ?? '',
+            })),
+          );
+        }
       }
 
-      if (feRes.data && feRes.data.length > 0) {
+      if (feRes.data && (feRes.data.length > 0 || clearEmptyTables)) {
         await db.foodEntries.clear();
-        await db.foodEntries.bulkAdd(
-          feRes.data.map((f) => ({
-            date: f.date,
-            food: f.food,
-            quantity: f.quantity ?? '1 serving',
-            calories: Number(f.calories),
-            proteinGrams: Number(f.protein_grams),
-            createdAt: f.created_at ?? '',
-          })),
-        );
+        if (feRes.data.length > 0) {
+          await db.foodEntries.bulkAdd(
+            feRes.data.map((f) => ({
+              date: f.date,
+              food: f.food,
+              quantity: f.quantity ?? '1 serving',
+              calories: Number(f.calories),
+              proteinGrams: Number(f.protein_grams),
+              createdAt: f.created_at ?? '',
+            })),
+          );
+        }
       }
 
-      if (smRes.data && smRes.data.length > 0) {
+      if (smRes.data && (smRes.data.length > 0 || clearEmptyTables)) {
         await db.savedMeals.clear();
-        await db.savedMeals.bulkAdd(
-          smRes.data.map((m) => ({
-            name: m.name,
-            quantity: m.quantity ?? '1 serving',
-            calories: Number(m.calories),
-            proteinGrams: Number(m.protein_grams),
-          })),
-        );
+        if (smRes.data.length > 0) {
+          await db.savedMeals.bulkAdd(
+            smRes.data.map((m) => ({
+              name: m.name,
+              quantity: m.quantity ?? '1 serving',
+              calories: Number(m.calories),
+              proteinGrams: Number(m.protein_grams),
+            })),
+          );
+        }
       }
 
-      if (bwRes.data && bwRes.data.length > 0) {
+      if (bwRes.data && (bwRes.data.length > 0 || clearEmptyTables)) {
         await db.bodyWeights.clear();
-        await db.bodyWeights.bulkAdd(
-          bwRes.data.map((b) => ({
-            date: b.date,
-            weight: Number(b.weight),
-          })),
-        );
+        if (bwRes.data.length > 0) {
+          await db.bodyWeights.bulkAdd(
+            bwRes.data.map((b) => ({
+              date: b.date,
+              weight: Number(b.weight),
+            })),
+          );
+        }
       }
 
-      if (csRes.data && csRes.data.length > 0) {
-        const mapped: ChatSession[] = csRes.data.map((c) => ({
-          id: c.id,
-          title: c.title,
-          provider: c.provider,
-          model: c.model,
-          messages: Array.isArray(c.messages) ? c.messages : [],
-          createdAt: c.created_at,
-          updatedAt: c.updated_at,
-        }));
-        await db.chatSessions.bulkPut(mapped);
+      if (csRes.data && (csRes.data.length > 0 || clearEmptyTables)) {
+        if (clearEmptyTables) await db.chatSessions.clear();
+        if (csRes.data.length > 0) {
+          const mapped: ChatSession[] = csRes.data.map((c) => ({
+            id: c.id,
+            title: c.title,
+            provider: c.provider,
+            model: c.model,
+            messages: Array.isArray(c.messages) ? c.messages : [],
+            createdAt: c.created_at,
+            updatedAt: c.updated_at,
+          }));
+          await db.chatSessions.bulkPut(mapped);
+        }
       }
     },
   );
 }
 
 export async function syncWithCloud(client: SupabaseClient, userId: string): Promise<void> {
-  await pushLocalToCloud(client, userId);
-  await pullCloudToLocal(client, userId);
+  if (hasSyncedBefore()) {
+    // Cloud is authoritative once a device has synced: pull first so deletes/clears propagate
+    await pullCloudToLocal(client, userId, true);
+  } else {
+    // First-time sign-in on a device: upload any local data first, then pull merged state
+    await pushLocalToCloud(client, userId);
+    await pullCloudToLocal(client, userId, false);
+  }
+  markSynced();
 }
 
 export async function clearAllLocalLogs(includeProfile = false): Promise<void> {
