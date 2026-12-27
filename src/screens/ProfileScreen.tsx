@@ -415,14 +415,20 @@ export function ProfileScreen({ profile, onDataChanged }: ProfileScreenProps) {
           </div>
         </div>
 
-        <button
-          type="submit"
-          className="min-h-[44px] w-full rounded-xl bg-orange-500 py-3 text-sm font-bold text-stone-950 transition hover:bg-orange-400 md:max-w-xs"
-        >
-          Save Profile
-        </button>
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-3">
+          <button
+            type="submit"
+            className="min-h-[44px] w-full rounded-xl bg-orange-500 px-6 py-3 text-sm font-bold text-stone-950 transition hover:bg-orange-400 sm:w-auto sm:min-w-[200px]"
+          >
+            Save Profile
+          </button>
 
-        {status && <p className="text-center text-xs text-sky-300">{status}</p>}
+          {status && (
+            <p className="text-center text-xs font-medium text-sky-300 sm:text-left">
+              {status}
+            </p>
+          )}
+        </div>
       </form>
 
       <CloudSyncCard onDataChanged={onDataChanged} />
