@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ChevronDown, Footprints, Copy, Plus, Sparkles, Trash2 } from 'lucide-react';
+import { Check, ChevronDown, Footprints, Copy, Pencil, Plus, Sparkles, Trash2, X } from 'lucide-react';
 import { db } from '../db/database';
 import { getTodayISO } from '../lib/dates';
 import { supabase } from '../lib/supabase';
@@ -53,6 +53,11 @@ export function LogScreen({
   const [newExGroup, setNewExGroup] = useState<MuscleGroup>('chest');
   const [showCustomEx, setShowCustomEx] = useState<boolean>(false);
   const [expandedExercises, setExpandedExercises] = useState<Set<string>>(() => new Set());
+  const [editingSetId, setEditingSetId] = useState<number | null>(null);
+  const [editWeight, setEditWeight] = useState<string>('');
+  const [editReps, setEditReps] = useState<string>('');
+  const [editIsWarmup, setEditIsWarmup] = useState<boolean>(false);
+  const [editNotes, setEditNotes] = useState<string>('');
 
   // Food form state
   const [food, setFood] = useState<string>('');
@@ -164,6 +169,7 @@ export function LogScreen({
 
   async function handleDeleteSet(id?: number) {
     if (id === undefined) return;
+    if (editingSetId === id) setEditingSetId(null);
     const target = workoutSets.find((s) => s.id === id) ?? (await db.workoutSets.get(id));
     await db.workoutSets.delete(id);
     if (supabase && target) {
@@ -173,6 +179,50 @@ export function LogScreen({
         // local delete already succeeded
       }
     }
+    await onDataChanged();
+  }
+
+  function startEditSet(entry: WorkoutSet) {
+    if (entry.id === undefined) return;
+    setEditingSetId(entry.id);
+    setEditWeight(String(entry.weight));
+    setEditReps(String(entry.reps));
+    setEditIsWarmup(entry.isWarmup);
+    setEditNotes(entry.notes);
+  }
+
+  async function handleSaveEditSet(entry: WorkoutSet) {
+    const repsNum = Number(editReps);
+    const weightNum = Number(editWeight || 0);
+    if (
+      entry.id === undefined ||
+      !Number.isFinite(repsNum) ||
+      repsNum <= 0 ||
+      !Number.isFinite(weightNum) ||
+      weightNum < 0
+    ) {
+      return;
+    }
+
+    const updated: WorkoutSet = {
+      ...entry,
+      weight: weightNum,
+      reps: repsNum,
+      isWarmup: editIsWarmup,
+      notes: editNotes.trim(),
+    };
+
+    const idChanged = entry.weight !== weightNum || entry.reps !== repsNum;
+    if (supabase && idChanged) {
+      try {
+        await deleteCloudWorkoutSet(supabase, entry);
+      } catch {
+        // continue with local update and cloud upsert
+      }
+    }
+
+    await db.workoutSets.put(updated);
+    setEditingSetId(null);
     await onDataChanged();
   }
 
@@ -729,35 +779,116 @@ export function LogScreen({
 
                       {isOpen && (
                         <ul className="divide-y divide-stone-800/80 border-t border-stone-800 bg-stone-950/60">
-                          {group.sets.map((s) => (
-                            <li
-                              key={s.id}
-                              className="flex items-center justify-between gap-2 px-3 py-2 text-sm"
-                            >
-                              <div>
-                                <p className="text-xs font-medium text-stone-200">
-                                  Set {s.setNumber}: {s.weight}
-                                  {unit} × {s.reps}
-                                  {s.isWarmup && (
-                                    <span className="ml-1.5 rounded bg-stone-800 px-1.5 py-0.5 text-[10px] text-stone-400">
-                                      warmup
-                                    </span>
-                                  )}
-                                </p>
-                                {s.notes && (
-                                  <p className="mt-0.5 text-[11px] text-stone-400">{s.notes}</p>
+                          {group.sets.map((s) => {
+                            const isEditing = editingSetId === s.id;
+                            return (
+                              <li key={s.id} className="px-3 py-2 text-sm">
+                                {isEditing ? (
+                                  <div className="space-y-2">
+                                    <div className="flex items-center justify-between">
+                                      <span className="text-xs font-semibold text-orange-400">
+                                        Edit Set {s.setNumber}
+                                      </span>
+                                      <div className="flex items-center gap-1">
+                                        <button
+                                          type="button"
+                                          onClick={() => handleSaveEditSet(s)}
+                                          aria-label="Save set edit"
+                                          className="inline-flex items-center gap-1 rounded-lg bg-orange-500 px-2.5 py-1 text-xs font-bold text-stone-950 hover:bg-orange-400"
+                                        >
+                                          <Check className="h-3.5 w-3.5" />
+                                          Save
+                                        </button>
+                                        <button
+                                          type="button"
+                                          onClick={() => setEditingSetId(null)}
+                                          aria-label="Cancel set edit"
+                                          className="rounded-lg border border-stone-700 p-1 text-stone-400 hover:bg-stone-800 hover:text-stone-100"
+                                        >
+                                          <X className="h-3.5 w-3.5" />
+                                        </button>
+                                      </div>
+                                    </div>
+                                    <div className="grid grid-cols-2 gap-2">
+                                      <label className="block text-[11px] text-stone-400">
+                                        Weight ({unit})
+                                        <input
+                                          type="number"
+                                          min={0}
+                                          step="0.5"
+                                          value={editWeight}
+                                          onChange={(e) => setEditWeight(e.target.value)}
+                                          className="mt-0.5 w-full rounded-lg border border-stone-700 bg-stone-900 px-2 py-1 text-xs text-stone-100"
+                                        />
+                                      </label>
+                                      <label className="block text-[11px] text-stone-400">
+                                        Reps
+                                        <input
+                                          type="number"
+                                          min={1}
+                                          step={1}
+                                          value={editReps}
+                                          onChange={(e) => setEditReps(e.target.value)}
+                                          className="mt-0.5 w-full rounded-lg border border-stone-700 bg-stone-900 px-2 py-1 text-xs text-stone-100"
+                                        />
+                                      </label>
+                                    </div>
+                                    <input
+                                      type="text"
+                                      value={editNotes}
+                                      onChange={(e) => setEditNotes(e.target.value)}
+                                      placeholder="Optional notes"
+                                      className="w-full rounded-lg border border-stone-700 bg-stone-900 px-2 py-1 text-xs text-stone-100"
+                                    />
+                                    <label className="flex items-center gap-2 text-xs text-stone-300">
+                                      <input
+                                        type="checkbox"
+                                        checked={editIsWarmup}
+                                        onChange={(e) => setEditIsWarmup(e.target.checked)}
+                                        className="rounded border-stone-700 bg-stone-900 text-orange-500"
+                                      />
+                                      Warmup set
+                                    </label>
+                                  </div>
+                                ) : (
+                                  <div className="flex items-center justify-between gap-2">
+                                    <div>
+                                      <p className="text-xs font-medium text-stone-200">
+                                        Set {s.setNumber}: {s.weight}
+                                        {unit} × {s.reps}
+                                        {s.isWarmup && (
+                                          <span className="ml-1.5 rounded bg-stone-800 px-1.5 py-0.5 text-[10px] text-stone-400">
+                                            warmup
+                                          </span>
+                                        )}
+                                      </p>
+                                      {s.notes && (
+                                        <p className="mt-0.5 text-[11px] text-stone-400">{s.notes}</p>
+                                      )}
+                                    </div>
+                                    <div className="flex items-center gap-1">
+                                      <button
+                                        type="button"
+                                        onClick={() => startEditSet(s)}
+                                        aria-label="Edit set"
+                                        className="rounded p-1.5 text-stone-500 hover:text-orange-400"
+                                      >
+                                        <Pencil className="h-3.5 w-3.5" />
+                                      </button>
+                                      <button
+                                        type="button"
+                                        onClick={() => handleDeleteSet(s.id)}
+                                        aria-label="Delete set"
+                                        className="rounded p-1.5 text-stone-500 hover:text-rose-400"
+                                      >
+                                        <Trash2 className="h-4 w-4" />
+                                      </button>
+                                    </div>
+                                  </div>
                                 )}
-                              </div>
-                              <button
-                                type="button"
-                                onClick={() => handleDeleteSet(s.id)}
-                                aria-label="Delete set"
-                                className="rounded p-1.5 text-stone-500 hover:text-rose-400"
-                              >
-                                <Trash2 className="h-4 w-4" />
-                              </button>
-                            </li>
-                          ))}
+                              </li>
+                            );
+                          })}
                         </ul>
                       )}
                     </li>
