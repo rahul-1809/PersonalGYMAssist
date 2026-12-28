@@ -29,6 +29,22 @@ interface LogScreenProps {
   onGoToProfile?: () => void;
 }
 
+function getPlannedDayForDate(profile: Profile | null, dateISO: string) {
+  const routineDays = profile?.routine ?? [];
+  if (routineDays.length === 0) return null;
+  const weekdayNames = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
+  const parsed = new Date(`${dateISO}T00:00:00`);
+  const dayOfWeekIdx = Number.isNaN(parsed.getTime()) ? new Date().getDay() : parsed.getDay();
+  const weekday = weekdayNames[dayOfWeekIdx];
+  const hasNamedWeekdays = routineDays.some((d) =>
+    weekdayNames.some((w) => d.name.toLowerCase().includes(w)),
+  );
+  if (hasNamedWeekdays) {
+    return routineDays.find((d) => d.name.toLowerCase().includes(weekday)) ?? null;
+  }
+  return routineDays[dayOfWeekIdx % routineDays.length];
+}
+
 export function LogScreen({
   initialTab = 'workout',
   profile,
@@ -43,8 +59,12 @@ export function LogScreen({
   const [tab, setTab] = useState<LogTab>(initialTab);
   const [date, setDate] = useState<string>(getTodayISO());
 
+  const initialPlannedDay = getPlannedDayForDate(profile, getTodayISO());
+  const initialExerciseId =
+    initialPlannedDay?.items[0]?.exerciseId ?? exercises[0]?.id ?? 'bench-press';
+
   // Workout form state
-  const [exerciseId, setExerciseId] = useState<string>(exercises[0]?.id ?? 'bench-press');
+  const [exerciseId, setExerciseId] = useState<string>(initialExerciseId);
   const [weight, setWeight] = useState<string>('');
   const [reps, setReps] = useState<string>('8');
   const [isWarmup, setIsWarmup] = useState<boolean>(false);
@@ -79,6 +99,22 @@ export function LogScreen({
 
   const unit = profile?.unit ?? 'kg';
   const exById = new Map(exercises.map((e) => [e.id, e]));
+
+  const plannedDayForDate = getPlannedDayForDate(profile, date);
+  const plannedExercises = plannedDayForDate
+    ? plannedDayForDate.items
+        .map((item) => exById.get(item.exerciseId))
+        .filter((ex): ex is Exercise => Boolean(ex))
+    : [];
+  const primaryExercises =
+    plannedExercises.length > 0
+      ? plannedExercises.some((ex) => ex.id === exerciseId)
+        ? plannedExercises
+        : [
+            ...plannedExercises,
+            ...(exById.get(exerciseId) ? [exById.get(exerciseId)!] : []),
+          ]
+      : exercises;
 
   const todaySets = workoutSets
     .filter((s) => s.date === date)
@@ -366,6 +402,11 @@ export function LogScreen({
     setFoodMessage('');
     setStepsMessage('');
     setExpandedExercises(new Set());
+    setShowCustomEx(false);
+    const nextPlanned = getPlannedDayForDate(profile, nextDate);
+    if (nextPlanned && nextPlanned.items.length > 0) {
+      setExerciseId(nextPlanned.items[0].exerciseId);
+    }
     const found = stepLogs.find((s) => s.date === nextDate);
     setStepsInput(found ? String(found.steps) : '');
   }
@@ -612,13 +653,20 @@ export function LogScreen({
           <form onSubmit={handleAddSet} className="space-y-3 rounded-2xl border border-stone-800 bg-stone-900 p-4">
             <div className="flex items-end gap-2">
               <label className="flex-1 text-sm">
-                <span className="block text-xs font-medium text-stone-300">Exercise</span>
+                <span className="block text-xs font-medium text-stone-300">
+                  Exercise
+                  {plannedDayForDate && plannedExercises.length > 0 && (
+                    <span className="ml-1.5 text-[11px] font-normal text-orange-400">
+                      ({plannedDayForDate.name})
+                    </span>
+                  )}
+                </span>
                 <select
                   value={exerciseId}
                   onChange={(e) => setExerciseId(e.target.value)}
                   className="mt-1 w-full rounded-lg border border-stone-700 bg-stone-950 px-3 py-2 text-stone-100"
                 >
-                  {exercises.map((ex) => (
+                  {primaryExercises.map((ex) => (
                     <option key={ex.id} value={ex.id}>
                       {ex.name} ({ex.muscleGroup})
                     </option>
@@ -628,40 +676,67 @@ export function LogScreen({
               <button
                 type="button"
                 onClick={() => setShowCustomEx((v) => !v)}
-                className="h-[44px] shrink-0 rounded-lg border border-stone-700 bg-stone-950 px-3 text-xs font-medium text-stone-200 hover:bg-stone-800"
+                className={`h-[44px] shrink-0 rounded-lg border px-3 text-xs font-medium transition ${
+                  showCustomEx
+                    ? 'border-orange-500/60 bg-orange-500/15 text-orange-300'
+                    : 'border-stone-700 bg-stone-950 text-stone-200 hover:bg-stone-800'
+                }`}
               >
-                + New
+                {showCustomEx ? 'Close' : '+ New'}
               </button>
             </div>
 
             {showCustomEx && (
-              <div className="flex gap-2 rounded-lg border border-stone-800 bg-stone-950 p-2">
-                <input
-                  type="text"
-                  value={newExName}
-                  onChange={(e) => setNewExName(e.target.value)}
-                  placeholder="Exercise name"
-                  className="flex-1 rounded bg-stone-900 px-2 py-1 text-xs text-stone-100"
-                />
-                <select
-                  value={newExGroup}
-                  onChange={(e) => setNewExGroup(e.target.value as MuscleGroup)}
-                  className="rounded bg-stone-900 px-2 py-1 text-xs text-stone-100"
-                >
-                  <option value="chest">chest</option>
-                  <option value="back">back</option>
-                  <option value="legs">legs</option>
-                  <option value="shoulders">shoulders</option>
-                  <option value="arms">arms</option>
-                  <option value="core">core</option>
-                </select>
-                <button
-                  type="button"
-                  onClick={handleAddCustomExercise}
-                  className="rounded bg-orange-500 px-2.5 py-1 text-xs font-semibold text-stone-950"
-                >
-                  Add
-                </button>
+              <div className="space-y-2.5 rounded-lg border border-stone-800 bg-stone-950 p-3">
+                <label className="block text-xs text-stone-300">
+                  <span className="mb-1 block font-medium text-stone-300">Pick from all exercises</span>
+                  <select
+                    value={exerciseId}
+                    onChange={(e) => {
+                      setExerciseId(e.target.value);
+                      setShowCustomEx(false);
+                    }}
+                    className="w-full rounded-lg border border-stone-700 bg-stone-900 px-2.5 py-1.5 text-xs text-stone-100"
+                  >
+                    {exercises.map((ex) => (
+                      <option key={ex.id} value={ex.id}>
+                        {ex.name} ({ex.muscleGroup})
+                      </option>
+                    ))}
+                  </select>
+                </label>
+
+                <div className="border-t border-stone-800 pt-2">
+                  <p className="mb-1.5 text-[11px] font-medium text-stone-400">Or create a custom exercise</p>
+                  <div className="flex gap-2">
+                    <input
+                      type="text"
+                      value={newExName}
+                      onChange={(e) => setNewExName(e.target.value)}
+                      placeholder="Exercise name"
+                      className="flex-1 rounded bg-stone-900 px-2 py-1 text-xs text-stone-100"
+                    />
+                    <select
+                      value={newExGroup}
+                      onChange={(e) => setNewExGroup(e.target.value as MuscleGroup)}
+                      className="rounded bg-stone-900 px-2 py-1 text-xs text-stone-100"
+                    >
+                      <option value="chest">chest</option>
+                      <option value="back">back</option>
+                      <option value="legs">legs</option>
+                      <option value="shoulders">shoulders</option>
+                      <option value="arms">arms</option>
+                      <option value="core">core</option>
+                    </select>
+                    <button
+                      type="button"
+                      onClick={handleAddCustomExercise}
+                      className="rounded bg-orange-500 px-2.5 py-1 text-xs font-semibold text-stone-950"
+                    >
+                      Add
+                    </button>
+                  </div>
+                </div>
               </div>
             )}
 
