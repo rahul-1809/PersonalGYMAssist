@@ -27,6 +27,8 @@ export function App() {
   const [stepLogs, setStepLogs] = useState<StepEntry[]>([]);
   const cloudUserIdRef = useRef<string | null>(null);
   const pushTimerRef = useRef<number | null>(null);
+  const lastSyncAttemptRef = useRef<number>(0);
+  const [refreshing, setRefreshing] = useState(false);
 
   const reloadLocal = useCallback(async () => {
     const [p, ex, ws, fe, sm, bw, sl] = await Promise.all([
@@ -60,6 +62,37 @@ export function App() {
     }
   }, [reloadLocal]);
 
+  const runCloudSync = useCallback(
+    async (force = false) => {
+      const uid = cloudUserIdRef.current;
+      if (!supabase || !uid) return;
+      const now = Date.now();
+      if (!force && now - lastSyncAttemptRef.current < 10_000) return;
+      lastSyncAttemptRef.current = now;
+      try {
+        await syncWithCloud(supabase, uid);
+        await reloadLocal();
+      } catch {
+        // keep local data working seamlessly offline
+      }
+    },
+    [reloadLocal],
+  );
+
+  const handleManualRefresh = useCallback(async () => {
+    setRefreshing(true);
+    try {
+      if ('serviceWorker' in navigator && navigator.onLine) {
+        const reg = await navigator.serviceWorker.getRegistration();
+        await reg?.update();
+      }
+      await runCloudSync(true);
+      await reloadLocal();
+    } finally {
+      setRefreshing(false);
+    }
+  }, [runCloudSync, reloadLocal]);
+
   useEffect(() => {
     void (async () => {
       await ensureSeeded();
@@ -71,32 +104,44 @@ export function App() {
         const uid = data.user?.id ?? null;
         cloudUserIdRef.current = uid;
         if (uid) {
-          try {
-            await syncWithCloud(supabase, uid);
-            await reloadLocal();
-          } catch {
-            // keep local data working seamlessly offline
-          }
+          await runCloudSync(true);
         }
       }
     })();
 
-    if (!supabase) return;
+    const onVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
+        void runCloudSync(false);
+      }
+    };
+    const onOnline = () => {
+      void runCloudSync(false);
+    };
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    window.addEventListener('online', onOnline);
+
+    if (!supabase) {
+      return () => {
+        document.removeEventListener('visibilitychange', onVisibilityChange);
+        window.removeEventListener('online', onOnline);
+      };
+    }
+
     const { data: sub } = supabase.auth.onAuthStateChange((_event, session) => {
       const uid = session?.user?.id ?? null;
       const changed = uid !== cloudUserIdRef.current;
       cloudUserIdRef.current = uid;
       if (supabase && uid && changed) {
-        void syncWithCloud(supabase, uid)
-          .then(() => reloadLocal())
-          .catch(() => {});
+        void runCloudSync(true);
       }
     });
     return () => {
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+      window.removeEventListener('online', onOnline);
       sub.subscription.unsubscribe();
       if (pushTimerRef.current) window.clearTimeout(pushTimerRef.current);
     };
-  }, [reloadLocal]);
+  }, [reloadLocal, runCloudSync]);
 
   const today = getTodayISO();
 
@@ -143,6 +188,8 @@ export function App() {
             warnings={warnings}
             streaks={streaks}
             onNavigate={handleNavigate}
+            onRefresh={handleManualRefresh}
+            refreshing={refreshing}
           />
         )}
         {screen === 'log' && (

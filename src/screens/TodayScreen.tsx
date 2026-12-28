@@ -1,4 +1,4 @@
-import { Flame, ArrowRight, AlertCircle, Dumbbell, Sparkles, Check } from 'lucide-react';
+import { Flame, ArrowRight, AlertCircle, Dumbbell, Sparkles, Check, RefreshCw } from 'lucide-react';
 import { addDaysISO, getMondayOfWeekISO, getTodayISO } from '../lib/dates';
 import { calculateDailyTotals } from '../lib/food';
 import { EmptyState } from '../components/EmptyState';
@@ -27,6 +27,8 @@ interface TodayScreenProps {
   warnings: FeedbackWarning[];
   streaks: StreakStats;
   onNavigate: (screen: ScreenId, logTab?: LogTab) => void;
+  onRefresh?: () => void;
+  refreshing?: boolean;
 }
 
 export function TodayScreen({
@@ -38,6 +40,8 @@ export function TodayScreen({
   warnings,
   streaks,
   onNavigate,
+  onRefresh,
+  refreshing = false,
 }: TodayScreenProps) {
   const today = getTodayISO();
   const exById = new Map(exercises.map((e) => [e.id, e]));
@@ -119,16 +123,30 @@ export function TodayScreen({
           <p className="text-xs text-stone-400">{today} · Ready to make progress</p>
         </div>
 
-        <button
-          type="button"
-          onClick={() => onNavigate('progress')}
-          className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-orange-500/50 bg-orange-500/15 px-4 py-1 text-xs font-bold text-orange-400 transition hover:bg-orange-500/20 active:scale-95"
-        >
-          <Flame className="h-4 w-4 text-orange-500" />
-          <span className="font-stat text-sm">
-            {streaks.workoutWeekStreak}w streak · {streaks.workoutsThisWeek}/{goalDays}
-          </span>
-        </button>
+        <div className="flex items-center gap-2">
+          {onRefresh && (
+            <button
+              type="button"
+              onClick={onRefresh}
+              disabled={refreshing}
+              aria-label="Sync and check for updates"
+              title="Sync data & check for updates"
+              className="inline-flex h-[40px] w-[40px] items-center justify-center rounded-full border border-stone-700 bg-stone-900 text-stone-300 transition hover:bg-stone-800 hover:text-stone-50 active:scale-95 disabled:opacity-60"
+            >
+              <RefreshCw className={`h-4 w-4 ${refreshing ? 'animate-spin' : ''}`} />
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => onNavigate('progress')}
+            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-orange-500/50 bg-orange-500/15 px-4 py-1 text-xs font-bold text-orange-400 transition hover:bg-orange-500/20 active:scale-95"
+          >
+            <Flame className="h-4 w-4 text-orange-500" />
+            <span className="font-stat text-sm">
+              {streaks.workoutWeekStreak}w streak · {streaks.workoutsThisWeek}/{goalDays}
+            </span>
+          </button>
+        </div>
       </header>
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-12 lg:gap-5">
