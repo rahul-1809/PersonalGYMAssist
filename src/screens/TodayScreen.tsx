@@ -94,6 +94,21 @@ export function TodayScreen({
 
   const totalSetsPlanned = plannedDay ? plannedDay.items.reduce((s, i) => s + i.sets, 0) : 0;
 
+  // Count working sets logged today per exerciseId
+  const workingSetsTodayByEx = new Map<string, number>();
+  for (const s of workoutSets) {
+    if (s.date !== today || s.isWarmup) continue;
+    workingSetsTodayByEx.set(s.exerciseId, (workingSetsTodayByEx.get(s.exerciseId) ?? 0) + 1);
+  }
+  const plannedItemsStatus = (plannedDay?.items ?? []).map((item) => {
+    const loggedSets = workingSetsTodayByEx.get(item.exerciseId) ?? 0;
+    const isDone = loggedSets > 0;
+    const isComplete = loggedSets >= item.sets;
+    return { item, loggedSets, isDone, isComplete };
+  });
+  const doneExercisesCount = plannedItemsStatus.filter((x) => x.isDone).length;
+  const allPlannedDone = plannedDay !== null && plannedDay.items.length > 0 && doneExercisesCount === plannedDay.items.length;
+
   return (
     <div className="space-y-4 pb-4 md:space-y-5">
       <header className="flex flex-wrap items-center justify-between gap-3">
@@ -140,18 +155,37 @@ export function TodayScreen({
                     {plannedDay.name}
                   </p>
                   <span className="text-xs font-medium text-stone-400">
-                    {plannedDay.items.length} exercises · {totalSetsPlanned} sets
+                    {doneExercisesCount > 0
+                      ? `${doneExercisesCount}/${plannedDay.items.length} done · ${totalSetsPlanned} sets`
+                      : `${plannedDay.items.length} exercises · ${totalSetsPlanned} sets`}
                   </span>
                 </div>
                 <ul className="mt-3 divide-y divide-stone-800/80 text-sm text-stone-200">
-                  {plannedDay.items.map((item) => (
-                    <li key={item.id} className="flex items-center justify-between py-2">
-                      <span className="font-medium">
+                  {plannedItemsStatus.map(({ item, loggedSets, isDone, isComplete }) => (
+                    <li key={item.id} className="flex items-center justify-between gap-2 py-2">
+                      <span
+                        className={`flex items-center gap-2 font-medium ${
+                          isDone ? 'text-stone-500 line-through' : 'text-stone-200'
+                        }`}
+                      >
+                        {isDone && (
+                          <Check className="h-4 w-4 shrink-0 text-orange-400" aria-label="Done today" />
+                        )}
                         {exById.get(item.exerciseId)?.name ?? item.exerciseId}
                       </span>
-                      <span className="rounded-md bg-stone-950 px-2 py-0.5 text-xs font-semibold text-stone-300">
-                        {item.sets} × {item.reps}
-                      </span>
+                      {isComplete ? (
+                        <span className="shrink-0 rounded-md border border-orange-500/40 bg-orange-500/15 px-2 py-0.5 text-xs font-semibold text-orange-400">
+                          Done · {loggedSets}/{item.sets}
+                        </span>
+                      ) : isDone ? (
+                        <span className="shrink-0 rounded-md border border-orange-500/30 bg-orange-500/10 px-2 py-0.5 text-xs font-semibold text-orange-300">
+                          {loggedSets}/{item.sets} sets
+                        </span>
+                      ) : (
+                        <span className="shrink-0 rounded-md bg-stone-950 px-2 py-0.5 text-xs font-semibold text-stone-300">
+                          {item.sets} × {item.reps}
+                        </span>
+                      )}
                     </li>
                   ))}
                 </ul>
@@ -163,7 +197,7 @@ export function TodayScreen({
                 className="flex min-h-[46px] w-full items-center justify-center gap-2 rounded-xl bg-orange-500 px-4 py-3 text-sm font-bold text-stone-950 transition hover:bg-orange-400 active:scale-[0.99]"
               >
                 <Dumbbell className="h-4 w-4" />
-                Start / Log Workout
+                {allPlannedDone ? 'View / Add More Sets' : 'Start / Log Workout'}
                 <ArrowRight className="h-4 w-4" />
               </button>
             </>
