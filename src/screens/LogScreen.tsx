@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Check, ChevronDown, Footprints, Copy, Pencil, Plus, Sparkles, Trash2, X } from 'lucide-react';
+import { Check, ChevronDown, Footprints, Copy, Pencil, Plus, Search, Sparkles, Trash2, X } from 'lucide-react';
 import { db } from '../db/database';
 import { getTodayISO } from '../lib/dates';
 import { supabase } from '../lib/supabase';
@@ -10,6 +10,12 @@ import {
   estimateFoodWithAi,
   loadSavedAiConfig,
 } from '../lib/nutritionEstimate';
+import {
+  scaleFoodMacros,
+  searchLocalAndSavedFoods,
+  searchRemoteFoodDatabases,
+  type FoodDbItem,
+} from '../lib/foodDatabase';
 import { formatLastSessionSummary, getLastSessionSets } from '../lib/workouts';
 import { RoutineScreen } from './RoutineScreen';
 import { RestTimer } from '../components/RestTimer';
@@ -87,6 +93,10 @@ export function LogScreen({
   const [saveAsMeal, setSaveAsMeal] = useState<boolean>(false);
   const [foodMessage, setFoodMessage] = useState<string>('');
   const [estimating, setEstimating] = useState<boolean>(false);
+  const [dbSearching, setDbSearching] = useState<boolean>(false);
+  const [dbResults, setDbResults] = useState<FoodDbItem[]>([]);
+  const [selectedDbItem, setSelectedDbItem] = useState<FoodDbItem | null>(null);
+  const [dbGrams, setDbGrams] = useState<string>('100');
 
   // Steps form state
   const existingStepsForDate = stepLogs.find((s) => s.date === date);
@@ -277,6 +287,62 @@ export function LogScreen({
     setNewExName('');
     setShowCustomEx(false);
     await onDataChanged();
+  }
+
+  async function handleSearchFoodDb() {
+    const query = food.trim();
+    if (!query) {
+      setFoodMessage('Enter a food name first (e.g. oats, paneer, idli, black chana).');
+      return;
+    }
+    setDbSearching(true);
+    setSelectedDbItem(null);
+    const localHits = searchLocalAndSavedFoods(query, savedMeals);
+    setDbResults(localHits);
+    setFoodMessage(
+      localHits.length > 0
+        ? `Found ${localHits.length} local match(es). Checking USDA & Open Food Facts...`
+        : 'Searching USDA & Open Food Facts...',
+    );
+
+    const remoteHits = await searchRemoteFoodDatabases(query);
+    const merged = [...localHits, ...remoteHits];
+    setDbResults(merged);
+    setDbSearching(false);
+    if (merged.length === 0) {
+      setFoodMessage('No database matches found. Try a simpler name or use AI Estimate.');
+    } else {
+      setFoodMessage(`Found ${merged.length} match(es). Tap one to apply exact macros.`);
+    }
+  }
+
+  function handleSelectDbItem(item: FoodDbItem) {
+    if (item.source === 'Saved' && item.exactCalories !== undefined && item.exactProtein !== undefined) {
+      setFood(item.name);
+      setQuantity(item.servingLabel);
+      setCalories(String(item.exactCalories));
+      setProtein(String(item.exactProtein));
+      setDbResults([]);
+      setSelectedDbItem(null);
+      setFoodMessage(`Applied saved meal: ${item.name}.`);
+      return;
+    }
+    setSelectedDbItem(item);
+    setDbGrams(String(item.servingGrams || 100));
+  }
+
+  function handleApplyDbItem() {
+    if (!selectedDbItem) return;
+    const g = Number(dbGrams);
+    if (!Number.isFinite(g) || g <= 0) return;
+    const macros = scaleFoodMacros(selectedDbItem, g);
+    setFood(selectedDbItem.name);
+    setQuantity(`${g}g`);
+    setCalories(String(macros.calories));
+    setProtein(String(macros.proteinGrams));
+    setFoodMessage(`Applied ${selectedDbItem.source}: ${macros.calories} kcal, ${macros.proteinGrams}g protein for ${g}g.`);
+    setSelectedDbItem(null);
+    setDbResults([]);
   }
 
   async function handleEstimateFood() {
@@ -1039,18 +1105,110 @@ export function LogScreen({
                 />
               </label>
             </div>
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-xs text-stone-400">Not sure of macros?</span>
-              <button
-                type="button"
-                disabled={estimating}
-                onClick={handleEstimateFood}
-                className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-sky-400/40 bg-sky-500/15 px-3 py-1 text-xs font-semibold text-sky-300 transition hover:bg-sky-500/20 disabled:opacity-60"
-              >
-                <Sparkles className="h-3.5 w-3.5" />
-                {estimating ? 'Estimating...' : 'Estimate kcal & protein'}
-              </button>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="text-xs text-stone-400">Lookup real macros:</span>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  disabled={dbSearching}
+                  onClick={handleSearchFoodDb}
+                  className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-sky-400/50 bg-sky-500/15 px-3 py-1 text-xs font-semibold text-sky-300 transition hover:bg-sky-500/20 disabled:opacity-60"
+                >
+                  <Search className="h-3.5 w-3.5" />
+                  {dbSearching ? 'Searching...' : 'Search DB'}
+                </button>
+                <button
+                  type="button"
+                  disabled={estimating}
+                  onClick={handleEstimateFood}
+                  className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-stone-700 bg-stone-950 px-3 py-1 text-xs font-semibold text-stone-300 transition hover:bg-stone-800 disabled:opacity-60"
+                >
+                  <Sparkles className="h-3.5 w-3.5" />
+                  {estimating ? 'Estimating...' : 'AI Estimate'}
+                </button>
+              </div>
             </div>
+
+            {selectedDbItem && (
+              <div className="space-y-2 rounded-xl border border-sky-400/40 bg-stone-950 p-3">
+                <div className="flex items-start justify-between gap-2">
+                  <div>
+                    <p className="text-xs font-semibold text-stone-100">{selectedDbItem.name}</p>
+                    <p className="text-[11px] text-stone-400">
+                      {selectedDbItem.source} · {selectedDbItem.caloriesPer100g} kcal, {selectedDbItem.proteinPer100g}g P per 100g
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setSelectedDbItem(null)}
+                    aria-label="Close food adjuster"
+                    className="rounded p-1 text-stone-400 hover:text-stone-100"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+                <div className="flex items-end gap-2">
+                  <label className="flex-1 text-xs text-stone-300">
+                    Amount (grams)
+                    <input
+                      type="number"
+                      min={1}
+                      step={1}
+                      value={dbGrams}
+                      onChange={(e) => setDbGrams(e.target.value)}
+                      className="mt-1 w-full rounded-lg border border-stone-700 bg-stone-900 px-2.5 py-1.5 text-xs text-stone-100"
+                    />
+                  </label>
+                  <div className="pb-2 text-xs text-sky-300">
+                    {(() => {
+                      const m = scaleFoodMacros(selectedDbItem, Number(dbGrams) || 0);
+                      return `${m.calories} kcal · ${m.proteinGrams}g P`;
+                    })()}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={handleApplyDbItem}
+                    className="h-[38px] rounded-lg bg-sky-400 px-3 text-xs font-bold text-stone-950 hover:bg-sky-300"
+                  >
+                    Apply
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {dbResults.length > 0 && !selectedDbItem && (
+              <ul className="max-h-56 space-y-1.5 overflow-y-auto rounded-xl border border-stone-800 bg-stone-950 p-2">
+                {dbResults.map((item) => (
+                  <li key={item.id}>
+                    <button
+                      type="button"
+                      onClick={() => handleSelectDbItem(item)}
+                      className="flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-left transition hover:bg-stone-800"
+                    >
+                      <div className="min-w-0">
+                        <p className="truncate text-xs font-medium text-stone-100">{item.name}</p>
+                        <p className="text-[11px] text-stone-400">
+                          {item.source === 'Saved'
+                            ? `${item.exactCalories} kcal · ${item.exactProtein}g P (${item.servingLabel})`
+                            : `${item.caloriesPer100g} kcal · ${item.proteinPer100g}g P / 100g`}
+                        </p>
+                      </div>
+                      <span
+                        className={`shrink-0 rounded px-1.5 py-0.5 text-[10px] font-bold uppercase ${
+                          item.source === 'Saved'
+                            ? 'bg-orange-500/20 text-orange-300'
+                            : item.source === 'Local'
+                              ? 'bg-sky-500/20 text-sky-300'
+                              : 'bg-stone-800 text-stone-300'
+                        }`}
+                      >
+                        {item.source}
+                      </span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
             <div className="grid grid-cols-2 gap-2">
               <label className="text-sm">
                 <span className="text-stone-300">Calories (kcal)</span>
