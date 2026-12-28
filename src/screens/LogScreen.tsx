@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Footprints, Copy, Plus, Sparkles, Trash2 } from 'lucide-react';
+import { ChevronDown, Footprints, Copy, Plus, Sparkles, Trash2 } from 'lucide-react';
 import { db } from '../db/database';
 import { getTodayISO } from '../lib/dates';
 import { supabase } from '../lib/supabase';
@@ -52,6 +52,7 @@ export function LogScreen({
   const [newExName, setNewExName] = useState<string>('');
   const [newExGroup, setNewExGroup] = useState<MuscleGroup>('chest');
   const [showCustomEx, setShowCustomEx] = useState<boolean>(false);
+  const [expandedExercises, setExpandedExercises] = useState<Set<string>>(() => new Set());
 
   // Food form state
   const [food, setFood] = useState<string>('');
@@ -77,6 +78,53 @@ export function LogScreen({
   const todaySets = workoutSets
     .filter((s) => s.date === date)
     .sort((a, b) => (a.createdAt || '').localeCompare(b.createdAt || ''));
+
+  // Group today's sets by exerciseId for collapsible accordion display
+  const groupedTodaySets: Array<{
+    exerciseId: string;
+    name: string;
+    sets: WorkoutSet[];
+    bestWorking: WorkoutSet | null;
+    warmupCount: number;
+  }> = [];
+  const groupIndexByEx = new Map<string, number>();
+  for (const s of todaySets) {
+    let idx = groupIndexByEx.get(s.exerciseId);
+    if (idx === undefined) {
+      idx = groupedTodaySets.length;
+      groupIndexByEx.set(s.exerciseId, idx);
+      groupedTodaySets.push({
+        exerciseId: s.exerciseId,
+        name: exById.get(s.exerciseId)?.name ?? s.exerciseId,
+        sets: [],
+        bestWorking: null,
+        warmupCount: 0,
+      });
+    }
+    const group = groupedTodaySets[idx];
+    group.sets.push(s);
+    if (s.isWarmup) {
+      group.warmupCount += 1;
+    } else if (
+      !group.bestWorking ||
+      s.weight > group.bestWorking.weight ||
+      (s.weight === group.bestWorking.weight && s.reps > group.bestWorking.reps)
+    ) {
+      group.bestWorking = s;
+    }
+  }
+
+  function toggleExerciseGroup(exId: string) {
+    setExpandedExercises((prev) => {
+      const next = new Set(prev);
+      if (next.has(exId)) {
+        next.delete(exId);
+      } else {
+        next.add(exId);
+      }
+      return next;
+    });
+  }
 
   const lastSession = getLastSessionSets(workoutSets, exerciseId, date);
 
@@ -106,6 +154,11 @@ export function LogScreen({
       createdAt: new Date().toISOString(),
     });
     setNotes('');
+    setExpandedExercises((prev) => {
+      const next = new Set(prev);
+      next.add(exerciseId);
+      return next;
+    });
     await onDataChanged();
   }
 
@@ -262,6 +315,7 @@ export function LogScreen({
     setDate(nextDate);
     setFoodMessage('');
     setStepsMessage('');
+    setExpandedExercises(new Set());
     const found = stepLogs.find((s) => s.date === nextDate);
     setStepsInput(found ? String(found.steps) : '');
   }
@@ -624,41 +678,91 @@ export function LogScreen({
           </form>
 
           <section className="space-y-2">
-            <h2 className="text-sm font-semibold text-stone-300">Logged on {date}</h2>
-            {todaySets.length === 0 ? (
+            <div className="flex items-center justify-between">
+              <h2 className="text-sm font-semibold text-stone-300">Logged on {date}</h2>
+              {groupedTodaySets.length > 0 && (
+                <span className="text-xs text-stone-400">
+                  {groupedTodaySets.length} {groupedTodaySets.length === 1 ? 'exercise' : 'exercises'} · {todaySets.length} sets
+                </span>
+              )}
+            </div>
+            {groupedTodaySets.length === 0 ? (
               <p className="text-xs text-stone-500">No sets logged for this date yet.</p>
             ) : (
               <ul className="space-y-2">
-                {todaySets.map((s) => (
-                  <li
-                    key={s.id}
-                    className="flex items-center justify-between rounded-xl border border-stone-800 bg-stone-900 px-3 py-2 text-sm"
-                  >
-                    <div>
-                      <p className="font-medium text-stone-100">
-                        {exById.get(s.exerciseId)?.name ?? s.exerciseId}{' '}
-                        {s.isWarmup && (
-                          <span className="ml-1 rounded bg-stone-800 px-1.5 py-0.5 text-[10px] text-stone-400">
-                            warmup
-                          </span>
-                        )}
-                      </p>
-                      <p className="text-xs text-stone-400">
-                        Set {s.setNumber}: {s.weight}
-                        {unit} × {s.reps}
-                        {s.notes ? ` · ${s.notes}` : ''}
-                      </p>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => handleDeleteSet(s.id)}
-                      aria-label="Delete set"
-                      className="rounded p-1.5 text-stone-500 hover:text-rose-400"
+                {groupedTodaySets.map((group) => {
+                  const isOpen = expandedExercises.has(group.exerciseId);
+                  const workingCount = group.sets.length - group.warmupCount;
+                  return (
+                    <li
+                      key={group.exerciseId}
+                      className="overflow-hidden rounded-xl border border-stone-800 bg-stone-900"
                     >
-                      <Trash2 className="h-4 w-4" />
-                    </button>
-                  </li>
-                ))}
+                      <button
+                        type="button"
+                        onClick={() => toggleExerciseGroup(group.exerciseId)}
+                        aria-expanded={isOpen}
+                        className="flex w-full items-center justify-between gap-2 px-3 py-2.5 text-left transition hover:bg-stone-800/60"
+                      >
+                        <div className="min-w-0">
+                          <p className="truncate text-sm font-semibold text-stone-100">
+                            {group.name}
+                          </p>
+                          <p className="text-xs text-stone-400">
+                            {group.sets.length} {group.sets.length === 1 ? 'set' : 'sets'}
+                            {group.warmupCount > 0 && workingCount > 0
+                              ? ` (${group.warmupCount} warmup)`
+                              : group.warmupCount > 0
+                                ? ' (warmup)'
+                                : ''}
+                            {group.bestWorking
+                              ? ` · Best: ${group.bestWorking.weight}${unit} × ${group.bestWorking.reps}`
+                              : ''}
+                          </p>
+                        </div>
+                        <ChevronDown
+                          className={`h-4 w-4 shrink-0 text-stone-400 transition-transform duration-200 ${
+                            isOpen ? 'rotate-180' : ''
+                          }`}
+                        />
+                      </button>
+
+                      {isOpen && (
+                        <ul className="divide-y divide-stone-800/80 border-t border-stone-800 bg-stone-950/60">
+                          {group.sets.map((s) => (
+                            <li
+                              key={s.id}
+                              className="flex items-center justify-between gap-2 px-3 py-2 text-sm"
+                            >
+                              <div>
+                                <p className="text-xs font-medium text-stone-200">
+                                  Set {s.setNumber}: {s.weight}
+                                  {unit} × {s.reps}
+                                  {s.isWarmup && (
+                                    <span className="ml-1.5 rounded bg-stone-800 px-1.5 py-0.5 text-[10px] text-stone-400">
+                                      warmup
+                                    </span>
+                                  )}
+                                </p>
+                                {s.notes && (
+                                  <p className="mt-0.5 text-[11px] text-stone-400">{s.notes}</p>
+                                )}
+                              </div>
+                              <button
+                                type="button"
+                                onClick={() => handleDeleteSet(s.id)}
+                                aria-label="Delete set"
+                                className="rounded p-1.5 text-stone-500 hover:text-rose-400"
+                              >
+                                <Trash2 className="h-4 w-4" />
+                              </button>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </li>
+                  );
+                })}
               </ul>
             )}
           </section>
