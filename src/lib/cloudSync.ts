@@ -414,3 +414,30 @@ export async function clearCloudLogs(
     if (error) throw new Error(`Failed clearing ${table}: ${error.message}`);
   }
 }
+
+export async function deleteCloudWorkoutSet(
+  client: SupabaseClient,
+  entry: WorkoutSet,
+): Promise<void> {
+  const { data } = await client.auth.getUser();
+  if (!data.user) return;
+  await client.from('workout_sets').delete().eq('user_id', data.user.id).eq('id', wsId(entry));
+}
+
+export async function deleteCloudFoodEntry(
+  client: SupabaseClient,
+  entry: FoodEntry,
+): Promise<void> {
+  const { data } = await client.auth.getUser();
+  if (!data.user) return;
+  await client.from('food_entries').delete().eq('user_id', data.user.id).eq('id', feId(entry));
+}
+
+export async function deleteCloudChatSession(
+  client: SupabaseClient,
+  sessionId: string,
+): Promise<void> {
+  const { data } = await client.auth.getUser();
+  if (!data.user) return;
+  await client.from('chat_sessions').delete().eq('user_id', data.user.id).eq('id', sessionId);
+}

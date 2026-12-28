@@ -3,6 +3,7 @@ import { Footprints, Copy, Plus, Sparkles, Trash2 } from 'lucide-react';
 import { db } from '../db/database';
 import { getTodayISO } from '../lib/dates';
 import { supabase } from '../lib/supabase';
+import { deleteCloudFoodEntry, deleteCloudWorkoutSet } from '../lib/cloudSync';
 import { calculateDailyTotals, cloneFoodEntriesForDate, getPreviousDate } from '../lib/food';
 import {
   estimateFoodLocally,
@@ -110,7 +111,15 @@ export function LogScreen({
 
   async function handleDeleteSet(id?: number) {
     if (id === undefined) return;
+    const target = workoutSets.find((s) => s.id === id) ?? (await db.workoutSets.get(id));
     await db.workoutSets.delete(id);
+    if (supabase && target) {
+      try {
+        await deleteCloudWorkoutSet(supabase, target);
+      } catch {
+        // local delete already succeeded
+      }
+    }
     await onDataChanged();
   }
 
@@ -237,7 +246,15 @@ export function LogScreen({
 
   async function handleDeleteFood(id?: number) {
     if (id === undefined) return;
+    const target = foodEntries.find((f) => f.id === id) ?? (await db.foodEntries.get(id));
     await db.foodEntries.delete(id);
+    if (supabase && target) {
+      try {
+        await deleteCloudFoodEntry(supabase, target);
+      } catch {
+        // local delete already succeeded
+      }
+    }
     await onDataChanged();
   }
 

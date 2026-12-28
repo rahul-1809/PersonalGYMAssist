@@ -9,6 +9,8 @@ import {
 } from 'lucide-react';
 import { db } from '../db/database';
 import { getTodayISO } from '../lib/dates';
+import { supabase } from '../lib/supabase';
+import { deleteCloudChatSession } from '../lib/cloudSync';
 import { askAiStream, buildAiContext } from '../lib/ai';
 import {
   AI_PROVIDER_LIST,
@@ -195,6 +197,13 @@ export function AskScreen({
 
   async function handleDeleteSession(id: string) {
     await db.chatSessions.delete(id);
+    if (supabase) {
+      try {
+        await deleteCloudChatSession(supabase, id);
+      } catch {
+        // local delete already succeeded
+      }
+    }
     const remaining = sessions.filter((s) => s.id !== id);
     setSessions(remaining);
     if (activeSessionId === id) {
