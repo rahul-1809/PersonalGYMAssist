@@ -19,12 +19,18 @@ function dedupeById<T extends { id: string }>(rows: T[]): T[] {
   return Array.from(map.values());
 }
 
-function wsId(s: WorkoutSet): string {
-  return `ws-${s.date}-${s.exerciseId}-${s.setNumber}-${s.reps}-${s.weight}-${s.createdAt || s.id || 0}`;
+export function normalizeTimestamp(ts?: string): string {
+  if (!ts) return '';
+  const parsed = Date.parse(ts);
+  return Number.isNaN(parsed) ? ts : new Date(parsed).toISOString();
 }
 
-function feId(f: FoodEntry): string {
-  return `fe-${f.date}-${f.food.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-${f.createdAt || f.id || 0}`;
+export function wsId(s: WorkoutSet): string {
+  return `ws-${s.date}-${s.exerciseId}-${s.setNumber}-${s.reps}-${s.weight}-${normalizeTimestamp(s.createdAt) || s.id || 0}`;
+}
+
+export function feId(f: FoodEntry): string {
+  return `fe-${f.date}-${f.food.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-${normalizeTimestamp(f.createdAt) || f.id || 0}`;
 }
 
 function smId(m: SavedMeal): string {
@@ -32,7 +38,7 @@ function smId(m: SavedMeal): string {
 }
 
 function bwId(b: BodyWeightEntry): string {
-  return `bw-${b.date}-${b.weight}-${b.id ?? 0}`;
+  return `bw-${b.date}-${b.weight}`;
 }
 
 function slId(userId: string, s: StepEntry): string {
@@ -285,7 +291,7 @@ export async function pullCloudToLocal(
               weight: Number(s.weight),
               isWarmup: Boolean(s.is_warmup),
               notes: s.notes ?? '',
-              createdAt: s.created_at ?? '',
+              createdAt: normalizeTimestamp(s.created_at),
             })),
           );
         }
@@ -301,7 +307,7 @@ export async function pullCloudToLocal(
               quantity: f.quantity ?? '1 serving',
               calories: Number(f.calories),
               proteinGrams: Number(f.protein_grams),
-              createdAt: f.created_at ?? '',
+              createdAt: normalizeTimestamp(f.created_at),
             })),
           );
         }
